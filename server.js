@@ -18,6 +18,10 @@ if (!ADMIN_TOKEN) {
   throw new Error('ADMIN_TOKEN não configurado.');
 }
 
+if (!ADMIN_TOKEN) {
+  throw new Error('ADMIN_TOKEN não configurado.');
+}
+
 const DATA_DIR = path.join(__dirname, 'data');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PRODUTOS_FILE = path.join(DATA_DIR, 'produtos.json');
