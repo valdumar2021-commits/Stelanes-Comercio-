@@ -286,5 +286,5 @@ const servidor = http.createServer(async (req, res) => {
 
 servidor.listen(PORT, () => {
   console.log(`Stelanes-Empório a correr em http://localhost:${PORT}`);
-  console.log(`Token de admin atual: ${ADMIN_TOKEN} (defina a variável de ambiente ADMIN_TOKEN para mudar)`);
+  )`);
 });
