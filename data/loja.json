@@ -1,17 +1,17 @@
 {
   "nome": "Stelanes Comércio, Lda",
   "descricao": "Eletrónicos, moda, calçado e acessórios selecionados com cuidado, direto para a sua porta.",
-  "whatsapp": "244953398371",
+ "whatsapp": "244923638572", ,
   "email": "stelanesemporio@gamil.com",
   "cidade": "Luanda",
   "pagamento": {
     "transferencia": {
-      "banco": "Nome do Banco (edite em data/loja.json)",
-      "iban": "AO06 0000 0000 0000 0000 0000 0",
-      "titular": "Nome do titular da conta"
-    },
+  "banco": "BCI",
+  "iban": "A006000500002109043610115",
+  "titular": "STELANES COMERCIO LDA"
+},
     "mbway": {
-      "numero": "244953398371"
+":numéro"244923638572",
     },
     "instrucoes": "Após finalizar o pedido, efetue o pagamento por transferência bancária ou MB Way e envie o comprovativo pelo WhatsApp para confirmarmos o seu pedido."
   }
