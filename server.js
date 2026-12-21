@@ -283,4 +283,4 @@ const servidor = http.createServer(async (req, res) => {
     enviarJSON(res, 500, { erro: 'Erro interno do servidor' });
 
 servidor.listen(PORT, () => {
-  console.log(`Stelanes-Empório a correr em http://localhost:${PORT}`);
+  console.log(`Stelanes-Empório a correr em http://localhost:${PORT}`);});
