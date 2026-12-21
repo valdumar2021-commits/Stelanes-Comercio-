@@ -280,7 +280,7 @@ const servidor = http.createServer(async (req, res) => {
     }
   } catch (erro) {
     console.error(erro);
-    enviarJSON(res, 500, { erro: 'Erro interno do servidor' });
+    enviarJSON(res, 500, { erro: 'Erro interno do servidor' }); }
 
 
 });
