@@ -161,12 +161,14 @@ async function tratarAPI(req, res, pathname) {
     }
     const result = await supabase('rpc/create_store_order', {
       method:'POST', body:JSON.stringify({
-        customer_name:nome,
-        customer_phone:telefone,
-        customer_email:String(body.cliente?.email || '').trim() || null,
-        delivery_address:String(body.cliente?.endereco || '').trim() || null,
-        notes:String(body.cliente?.notas || '').trim() || null,
-        items
+        payload:{
+          customer_name:nome,
+          customer_phone:telefone,
+          customer_email:String(body.cliente?.email || '').trim() || null,
+          delivery_address:String(body.cliente?.endereco || '').trim() || null,
+          notes:String(body.cliente?.notas || '').trim() || null,
+          items
+        }
       })
     });
     return enviarJSON(res, 201, {
