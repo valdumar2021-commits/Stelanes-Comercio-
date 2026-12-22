@@ -83,33 +83,8 @@ async function carregarProdutosAdmin() {
   });
 }
 
-document.getElementById('form-produto').addEventListener('submit', async (evento) => {
-  evento.preventDefault();
-  const mensagem = document.getElementById('mensagem-produto');
-  mensagem.textContent = '';
-  mensagem.className = 'mensagem-estado';
-
-  const corpo = {
-    nome: document.getElementById('produto-nome').value.trim(),
-    preco: Number(document.getElementById('produto-preco').value),
-    estoque: Number(document.getElementById('produto-estoque').value) || 0,
-    imagem: document.getElementById('produto-imagem').value.trim(),
-    descricao: document.getElementById('produto-descricao').value.trim(),
-  };
-
-  try {
-    const resposta = await pedidoAutenticado('/api/produtos', { method: 'POST', body: JSON.stringify(corpo) });
-    if (!resposta.ok) throw new Error('falha ao criar');
-    evento.target.reset();
-    document.getElementById('produto-estoque').value = 1;
-    mensagem.textContent = 'Produto adicionado ✓';
-    mensagem.classList.add('sucesso');
-    carregarProdutosAdmin();
-  } catch (erro) {
-    mensagem.textContent = 'Não foi possível adicionar o produto.';
-    mensagem.classList.add('erro');
-  }
-});
+// A gestão de produtos é apenas por edição dos produtos existentes.
+// Não existe formulário para adicionar ou remover produtos neste painel.
 
 async function editarProduto(produto) {
   const novoPreco = prompt(`Novo preço para "${produto.nome}" (Kz):`, String(produto.preco));
