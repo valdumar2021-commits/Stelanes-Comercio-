@@ -61,24 +61,24 @@ document.querySelectorAll('.aba-botao').forEach((botao) => {
 // ---------- Produtos ----------
 
 async function carregarProdutosAdmin() {
-  const resposta = await fetch('/api/produtos');
+  const resposta = await fetch('/api/produtos', { cache: 'no-store' });
+  if (!resposta.ok) throw new Error('Não foi possível carregar os produtos.');
   const produtos = await resposta.json();
   const corpo = document.getElementById('tabela-produtos');
   corpo.innerHTML = '';
-
   produtos.forEach((produto) => {
     const linha = document.createElement('tr');
-    linha.innerHTML = `
-      <td>${produto.nome}</td>
-      <td>${formatarKz(produto.preco)}</td>
-      <td>${produto.estoque}</td>
-      <td>
-        <button class="acao-linha" data-acao="editar">Editar</button>
-        <button class="acao-linha" data-acao="remover">Remover</button>
-      </td>
-    `;
-    linha.querySelector('[data-acao="editar"]').addEventListener('click', () => editarProduto(produto));
-    linha.querySelector('[data-acao="remover"]').addEventListener('click', () => removerProduto(produto));
+    const nome = document.createElement('td'); nome.textContent = produto.nome;
+    const preco = document.createElement('td'); preco.textContent = formatarKz(produto.preco);
+    const stock = document.createElement('td'); stock.textContent = String(produto.estoque);
+    const disponibilidade = document.createElement('td');
+    disponibilidade.textContent = ({por_encomenda:'Por encomenda',em_angola:'Em Angola',em_transito:'Em trânsito'})[produto.disponibilidade] || '—';
+    const acoes = document.createElement('td');
+    const editar = document.createElement('button');
+    editar.type = 'button'; editar.className = 'acao-linha'; editar.textContent = 'Editar preço/estado';
+    editar.addEventListener('click', () => editarProduto(produto));
+    acoes.appendChild(editar);
+    linha.append(nome, preco, stock, disponibilidade, acoes);
     corpo.appendChild(linha);
   });
 }
@@ -112,29 +112,31 @@ document.getElementById('form-produto').addEventListener('submit', async (evento
 });
 
 async function editarProduto(produto) {
-  const novoPreco = prompt(`Novo preço para "${produto.nome}" (Kz):`, produto.preco);
+  const novoPreco = prompt(`Novo preço para "${produto.nome}" (Kz):`, String(produto.preco));
   if (novoPreco === null) return;
-  const novoEstoque = prompt(`Novo estoque para "${produto.nome}":`, produto.estoque);
-  if (novoEstoque === null) return;
-
-  try {
-    await pedidoAutenticado(`/api/produtos/${produto.id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ preco: Number(novoPreco), estoque: Number(novoEstoque) }),
-    });
-    carregarProdutosAdmin();
-  } catch {
-    alert('Não foi possível atualizar o produto.');
+  if (novoPreco.trim() === '' || !Number.isFinite(Number(novoPreco)) || Number(novoPreco) < 0) {
+    alert('Introduza um preço válido. Nenhuma alteração foi feita.');
+    return;
   }
-}
-
-async function removerProduto(produto) {
-  if (!confirm(`Remover "${produto.nome}" da loja?`)) return;
+  const estados = ['por_encomenda', 'em_angola', 'em_transito'];
+  const indiceActual = Math.max(0, estados.indexOf(produto.disponibilidade));
+  const escolha = prompt('Disponibilidade:\\n1 - Por encomenda\\n2 - Em Angola\\n3 - Em trânsito\\n\\nIndique 1, 2 ou 3:', String(indiceActual + 1));
+  if (escolha === null) return;
+  const indice = Number(escolha) - 1;
+  if (!Number.isInteger(indice) || indice < 0 || indice > 2) {
+    alert('Escolha inválida. Nenhuma alteração foi feita.');
+    return;
+  }
   try {
-    await pedidoAutenticado(`/api/produtos/${produto.id}`, { method: 'DELETE' });
-    carregarProdutosAdmin();
-  } catch {
-    alert('Não foi possível remover o produto.');
+    const resposta = await pedidoAutenticado(`/api/produtos/${produto.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ preco: Number(novoPreco), disponibilidade: estados[indice] }),
+    });
+    if (!resposta.ok) throw new Error('Não foi possível actualizar o produto.');
+    await carregarProdutosAdmin();
+    alert('Produto actualizado com sucesso.');
+  } catch (erro) {
+    alert(erro.message || 'Não foi possível actualizar o produto.');
   }
 }
 
