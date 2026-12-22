@@ -20,8 +20,8 @@ async function pedidoAutenticado(caminho, opcoes = {}) {
 // ---------- Portão de acesso ----------
 
 async function validarToken(token) {
-  const resposta = await fetch('/api/pedidos', { headers: { 'x-admin-token': token } });
-  return resposta.status !== 401;
+  const resposta = await fetch('/api/admin/verify', { headers: { 'x-admin-token': token } });
+  return resposta.ok;
 }
 
 document.getElementById('form-gate').addEventListener('submit', async (evento) => {
@@ -180,7 +180,7 @@ async function carregarPedidosAdmin() {
       }
       const botaoCancelar = linha.querySelector('[data-acao="cancelar"]');
       if (botaoCancelar) {
-        botaoCancelar.addEventListener('click', () => atualizarEstadoPedido(pedido.id, 'cancelado'));
+        botaoCancelar.addEventListener('click', () => atualizarEstadoPedido(pedido.id, 'cancelada'));
       }
 
       corpo.appendChild(linha);
