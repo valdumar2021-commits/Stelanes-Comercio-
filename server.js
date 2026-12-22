@@ -129,7 +129,7 @@ async function tratarAPI(req, res, pathname) {
     return enviarJSON(res, 200, actualizado);
   }
 
-  const matchProduto = pathname.match(/^\\/api\\/produtos\\/([0-9a-f-]{36})$/i);
+  const matchProduto = pathname.match(/^\/api\/produtos\/([0-9a-f-]{36})$/i);
   if (matchProduto && req.method === 'PUT') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const body = await lerCorpo(req);
