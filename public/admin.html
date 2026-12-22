@@ -41,51 +41,12 @@
 
   <section id="aba-produtos">
     <div class="cartao-admin">
-      <h2 style="font-family: var(--fonte-display); margin-top:0;">Novo produto</h2>
-      <form id="form-produto" class="formulario">
-        <div class="linha-form">
-          <div class="campo">
-            <label for="produto-nome">Nome</label>
-            <input id="produto-nome" required>
-          </div>
-          <div class="campo">
-            <label for="produto-preco">Preço (Kz)</label>
-            <input id="produto-preco" type="number" min="0" step="1" required>
-          </div>
-        </div>
-        <div class="linha-form">
-          <div class="campo">
-            <label for="produto-estoque">Estoque</label>
-            <input id="produto-estoque" type="number" min="0" step="1" value="1">
-          </div>
-          <div class="campo">
-            <label for="produto-imagem">URL da imagem (opcional)</label>
-            <input id="produto-imagem" type="url" placeholder="https://…">
-          </div>
-        </div>
-        <div class="campo">
-          <label for="produto-descricao">Descrição</label>
-          <textarea id="produto-descricao"></textarea>
-        </div>
-        <button type="submit" class="botao botao-principal">Adicionar produto</button>
-        <p class="mensagem-estado" id="mensagem-produto"></p>
-      </form>
+      <h2 style="font-family: var(--fonte-display); margin-top:0;">Gestão de produtos</h2>
+      <p>Consulte os produtos e altere o preço e a disponibilidade. O stock é apenas de consulta e continua a ser controlado pelo inventário do STELANES INVOICE.</p>
     </div>
-
     <table class="tabela">
-      <thead>
-        <tr><th>Nome</th><th>Preço</th><th>Estoque</th><th></th></tr>
-      </thead>
+      <thead><tr><th>Nome</th><th>Preço</th><th>Stock</th><th>Disponibilidade</th><th></th></tr></thead>
       <tbody id="tabela-produtos"></tbody>
-    </table>
-  </section>
-
-  <section id="aba-pedidos" hidden>
-    <table class="tabela">
-      <thead>
-        <tr><th>Pedido</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Estado</th><th></th></tr>
-      </thead>
-      <tbody id="tabela-pedidos"></tbody>
     </table>
   </section>
 
