@@ -26,13 +26,19 @@
     <div class="campo">
       <input type="password" id="campo-token" placeholder="Código de administração" required>
     </div>
+    <label class="campo" style="display:flex;align-items:center;gap:10px;">
+      <input type="checkbox" id="manter-sessao">
+      Manter sessão iniciada neste dispositivo por 7 dias
+    </label>
     <button type="submit" class="botao botao-principal botao-bloco">Entrar</button>
   </form>
   <p class="mensagem-estado erro" id="erro-gate"></p>
 </div>
 
 <main class="pagina-admin" id="painel-admin" hidden>
-
+  <div style="display:flex;justify-content:flex-end;margin:12px 0;">
+    <button type="button" id="terminar-sessao" class="acao-linha">Terminar sessão</button>
+  </div>
   <div class="abas">
     <button class="aba-botao ativa" data-aba="produtos">Produtos</button>
     <button class="aba-botao" data-aba="pedidos">Pedidos</button>
@@ -91,6 +97,6 @@
 </main>
 
 <script src="/app.js"></script>
-<script src="/admin.js?v=20261222-2"></script>
+<script src="/admin.js?v=20261222-3"></script>
 </body>
 </html>
