@@ -113,6 +113,9 @@ async function tratarAPI(req, res, pathname) {
   if (pathname === '/api/health' && req.method === 'GET') {
     return enviarJSON(res, 200, { ok:true, database:SUPABASE_READY ? 'supabase' : 'not_configured' });
   }
+  if (pathname === '/api/admin/verify' && req.method === 'GET') {
+    return autenticado(req) ? enviarJSON(res, 200, {ok:true}) : enviarJSON(res, 401, {erro:'Não autorizado'});
+  }
 
   if (pathname === '/api/loja' && req.method === 'GET') {
     return enviarJSON(res, 200, lerJSON(LOJA_FILE, {}));
