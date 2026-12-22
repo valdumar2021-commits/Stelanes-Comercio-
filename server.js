@@ -58,9 +58,43 @@ function lerCorpo(req) {
     req.on('error', reject);
   });
 }
+// Sessões administrativas mantidas no servidor; o navegador recebe apenas cookie HttpOnly.
+const SESSOES_ADMIN = new Map();
+const COOKIE_ADMIN = 'stelanes_admin_session';
+const DURACAO_SESSAO_MS = 7 * 24 * 60 * 60 * 1000;
+
+function lerCookies(req) {
+  const texto = req.headers.cookie || '';
+  return Object.fromEntries(texto.split(';').map(parte => {
+    const indice = parte.indexOf('=');
+    return indice < 0 ? ['', ''] : [parte.slice(0, indice).trim(), decodeURIComponent(parte.slice(indice + 1).trim())];
+  }).filter(([chave]) => chave));
+}
+function obterSessao(req) {
+  const id = lerCookies(req)[COOKIE_ADMIN];
+  if (!id) return null;
+  const sessao = SESSOES_ADMIN.get(id);
+  if (!sessao) return null;
+  if (sessao.expiraEm && sessao.expiraEm <= Date.now()) {
+    SESSOES_ADMIN.delete(id);
+    return null;
+  }
+  return { id, sessao };
+}
 function autenticado(req) {
-  const token = req.headers['x-admin-token'];
-  return Boolean(token && token === ADMIN_TOKEN);
+  return Boolean(obterSessao(req));
+}
+function compararToken(a, b) {
+  const x = Buffer.from(String(a || ''));
+  const y = Buffer.from(String(b || ''));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function definirCookieSessao(res, id, lembrar) {
+  const duracao = lembrar ? `; Max-Age=${Math.floor(DURACAO_SESSAO_MS / 1000)}` : '';
+  res.setHeader('Set-Cookie', `${COOKIE_ADMIN}=${encodeURIComponent(id)}; Path=/; HttpOnly; Secure; SameSite=Lax${duracao}`);
+}
+function limparCookieSessao(res) {
+  res.setHeader('Set-Cookie', `${COOKIE_ADMIN}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
 }
 async function supabase(pathname, options = {}) {
   if (!SUPABASE_READY) throw new Error('A integração Supabase ainda não está configurada no servidor.');
@@ -113,8 +147,23 @@ async function tratarAPI(req, res, pathname) {
   if (pathname === '/api/health' && req.method === 'GET') {
     return enviarJSON(res, 200, { ok:true, database:SUPABASE_READY ? 'supabase' : 'not_configured' });
   }
+  if (pathname === '/api/admin/login' && req.method === 'POST') {
+    const body = await lerCorpo(req);
+    if (!compararToken(body.token, ADMIN_TOKEN)) return enviarJSON(res, 401, {erro:'Código incorrecto'});
+    const id = crypto.randomBytes(32).toString('hex');
+    const lembrar = body.lembrar === true;
+    SESSOES_ADMIN.set(id, { expiraEm: lembrar ? Date.now() + DURACAO_SESSAO_MS : null });
+    definirCookieSessao(res, id, lembrar);
+    return enviarJSON(res, 200, {ok:true, lembrar});
+  }
   if (pathname === '/api/admin/verify' && req.method === 'GET') {
     return autenticado(req) ? enviarJSON(res, 200, {ok:true}) : enviarJSON(res, 401, {erro:'Não autorizado'});
+  }
+  if (pathname === '/api/admin/logout' && req.method === 'POST') {
+    const sessao = obterSessao(req);
+    if (sessao) SESSOES_ADMIN.delete(sessao.id);
+    limparCookieSessao(res);
+    return enviarJSON(res, 200, {ok:true});
   }
 
   if (pathname === '/api/loja' && req.method === 'GET') {
