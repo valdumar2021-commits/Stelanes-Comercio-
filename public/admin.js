@@ -141,10 +141,10 @@ async function removerProduto(produto) {
 // ---------- Pedidos ----------
 
 const PROXIMO_ESTADO = {
-  pendente: { rotulo: 'Marcar como pago', destino: 'pago' },
-  pago: { rotulo: 'Marcar como enviado', destino: 'enviado' },
-  enviado: null,
-  cancelado: null,
+  pendente: { rotulo: 'Confirmar encomenda', destino: 'confirmada' },
+  confirmada: { rotulo: 'Concluir venda', destino: 'concluida' },
+  concluida: null,
+  cancelada: null,
 };
 
 async function carregarPedidosAdmin() {
@@ -158,23 +158,20 @@ async function carregarPedidosAdmin() {
     return;
   }
 
-  pedidos
-    .slice()
-    .reverse()
-    .forEach((pedido) => {
+  pedidos.forEach((pedido) => {
       const linha = document.createElement('tr');
-      const itensTexto = pedido.itens.map((i) => `${i.quantidade}× ${i.nome}`).join(', ');
+      const itensTexto = (pedido.itens || []).map((i) => `${i.quantidade}× ${i.nome}`).join(', ');
       const proximo = PROXIMO_ESTADO[pedido.status];
 
       linha.innerHTML = `
-        <td>#${pedido.id}</td>
-        <td>${pedido.cliente.nome}<br><span style="color:var(--cor-texto-suave); font-size:0.78rem;">${pedido.cliente.telefone}</span></td>
+        <td>#${pedido.numero || pedido.id}</td>
+        <td>${pedido.cliente?.nome || 'Cliente'}<br><span style="color:var(--cor-texto-suave); font-size:0.78rem;">${pedido.cliente?.telefone || ''}</span></td>
         <td>${itensTexto}</td>
         <td>${formatarKz(pedido.total)}</td>
         <td><span class="etiqueta-estado etiqueta-${pedido.status}">${pedido.status}</span></td>
         <td>
           ${proximo ? `<button class="acao-linha" data-acao="avancar">${proximo.rotulo}</button>` : ''}
-          ${pedido.status !== 'cancelado' && pedido.status !== 'enviado' ? `<button class="acao-linha" data-acao="cancelar">Cancelar</button>` : ''}
+          ${pedido.status !== 'cancelada' && pedido.status !== 'concluida' ? `<button class="acao-linha" data-acao="cancelar">Cancelar</button>` : ''}
         </td>
       `;
 
