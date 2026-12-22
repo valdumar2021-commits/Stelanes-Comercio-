@@ -178,7 +178,17 @@ async function tratarAPI(req, res, pathname) {
   if (pathname === '/api/pedidos' && req.method === 'GET') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const orders = await supabase('orders?select=id,order_number,customer_name,customer_phone,delivery_address,status,total_amount,created_at,order_items(product_name_snapshot,quantity,unit_price)&order=created_at.desc');
-    return enviarJSON(res, 200, orders);
+    return enviarJSON(res, 200, orders.map(order => ({
+      id:order.id,
+      numero:order.order_number,
+      cliente:{nome:order.customer_name,telefone:order.customer_phone,endereco:order.delivery_address || ''},
+      itens:(order.order_items || []).map(item => ({
+        nome:item.product_name_snapshot, quantidade:Number(item.quantity), preco:Number(item.unit_price)
+      })),
+      total:Number(order.total_amount),
+      status:order.status,
+      criadoEm:order.created_at
+    })));
   }
 
   const matchPedido = pathname.match(/^\/api\/pedidos\/([0-9a-f-]{36})$/i);
