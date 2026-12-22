@@ -129,6 +129,32 @@ async function tratarAPI(req, res, pathname) {
     return enviarJSON(res, 200, actualizado);
   }
 
+  const matchProduto = pathname.match(/^\\/api\\/produtos\\/([0-9a-f-]{36})$/i);
+  if (matchProduto && req.method === 'PUT') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const actualizacao = {};
+    if (body.preco !== undefined) {
+      const preco = Number(body.preco);
+      if (!Number.isFinite(preco) || preco < 0) return enviarJSON(res, 400, {erro:'Preço inválido'});
+      actualizacao.sale_price = preco;
+    }
+    if (body.disponibilidade !== undefined) {
+      if (!['por_encomenda','em_angola','em_transito'].includes(body.disponibilidade)) {
+        return enviarJSON(res, 400, {erro:'Disponibilidade inválida'});
+      }
+      actualizacao.availability = body.disponibilidade;
+    }
+    if (!Object.keys(actualizacao).length) return enviarJSON(res, 400, {erro:'Nenhuma alteração indicada'});
+    const actualizados = await supabase(`products?id=eq.${matchProduto[1]}&select=id,name,sale_price,availability`, {
+      method:'PATCH',
+      headers:{'Prefer':'return=representation'},
+      body:JSON.stringify(actualizacao)
+    });
+    if (!actualizados.length) return enviarJSON(res, 404, {erro:'Produto não encontrado'});
+    return enviarJSON(res, 200, actualizados[0]);
+  }
+
   if (pathname === '/api/produtos' && req.method === 'GET') {
     const rows = await supabase('products?select=id,sku,name,description,sale_price,availability,is_active&is_active=eq.true&order=name.asc');
     const ids = rows.map(p => p.id);
