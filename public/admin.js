@@ -1,26 +1,17 @@
-const CHAVE_TOKEN = 'stelanes_admin_token';
-
-function obterToken() {
-  return localStorage.getItem(CHAVE_TOKEN) || '';
-}
-
 async function pedidoAutenticado(caminho, opcoes = {}) {
   const resposta = await fetch(caminho, {
     ...opcoes,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-admin-token': obterToken(),
-      ...(opcoes.headers || {}),
-    },
+    credentials: 'same-origin',
+    headers: {'Content-Type':'application/json', ...(opcoes.headers || {})},
   });
-  if (resposta.status === 401) throw new Error('não autorizado');
+  if (resposta.status === 401) throw new Error('Sessão expirada. Entre novamente.');
   return resposta;
 }
 
 // ---------- Portão de acesso ----------
 
-async function validarToken(token) {
-  const resposta = await fetch('/api/admin/verify', { headers: { 'x-admin-token': token } });
+async function validarSessao() {
+  const resposta = await fetch('/api/admin/verify', {credentials:'same-origin', cache:'no-store'});
   return resposta.ok;
 }
 
@@ -28,15 +19,27 @@ document.getElementById('form-gate').addEventListener('submit', async (evento) =
   evento.preventDefault();
   const token = document.getElementById('campo-token').value.trim();
   const erro = document.getElementById('erro-gate');
+  const lembrar = document.getElementById('manter-sessao').checked;
   erro.textContent = '';
-
-  const valido = await validarToken(token);
-  if (!valido) {
-    erro.textContent = 'Código incorreto. Tente novamente.';
-    return;
+  try {
+    const resposta = await fetch('/api/admin/login', {
+      method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({token, lembrar})
+    });
+    if (!resposta.ok) throw new Error('Código incorrecto. Tente novamente.');
+    document.getElementById('campo-token').value = '';
+    entrarNoPainel();
+  } catch (e) {
+    erro.textContent = e.message || 'Não foi possível iniciar sessão.';
   }
-  localStorage.setItem(CHAVE_TOKEN, token);
-  entrarNoPainel();
+});
+
+document.getElementById('terminar-sessao').addEventListener('click', async () => {
+  await fetch('/api/admin/logout', {method:'POST', credentials:'same-origin'});
+  document.getElementById('painel-admin').hidden = true;
+  document.getElementById('gate-admin').hidden = false;
+  document.getElementById('campo-token').value = '';
 });
 
 async function entrarNoPainel() {
@@ -221,8 +224,5 @@ document.getElementById('form-loja').addEventListener('submit', async (evento) =
 // ---------- Arranque ----------
 
 (async function iniciar() {
-  const token = obterToken();
-  if (token && (await validarToken(token))) {
-    entrarNoPainel();
-  }
+  if (await validarSessao()) entrarNoPainel();
 })();
