@@ -606,3 +606,36 @@ button, input, textarea { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+
+/* ---------- Grupos e disponibilidade do catálogo ---------- */
+.grupo-catalogo {
+  display: block;
+  margin: 0 0 34px;
+}
+.grupo-catalogo > p {
+  color: var(--cor-texto-suave);
+  margin: -12px 0 18px;
+  font-size: 0.9rem;
+}
+.grupo-catalogo .seccao-titulo { margin-bottom: 16px; }
+.grupo-catalogo .seccao-titulo h3 {
+  font-family: var(--fonte-display);
+  font-size: 1.2rem;
+  margin: 0;
+}
+.grupo-catalogo .grelha-produtos {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.etiqueta-estado {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-bottom: 6px;
+  color: var(--cor-accent);
+  background: var(--cor-accent-fraco);
+}
+.aviso-disponibilidade {
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  margin: 4px 0 0;
+}

@@ -626,3 +626,125 @@ button, input, textarea { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- Ajustes do painel em telemóveis ---------- */
+@media (max-width: 700px) {
+  .pagina-admin {
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 14px 56px;
+    overflow-x: hidden;
+  }
+
+  .abas {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 14px;
+    padding: 0 2px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .aba-botao {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin: 0;
+    padding: 12px 5px;
+    font-size: 0.9rem;
+  }
+
+  .tabela {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .tabela th, .tabela td {
+    padding: 11px 10px;
+    min-width: 92px;
+    vertical-align: top;
+  }
+
+  .tabela td:first-child,
+  .tabela th:first-child {
+    min-width: 150px;
+  }
+
+  .tabela td:nth-child(2),
+  .tabela th:nth-child(2) {
+    min-width: 130px;
+  }
+
+  .tabela td:last-child,
+  .tabela th:last-child {
+    min-width: 112px;
+  }
+
+  .tabela td .acao-linha {
+    display: block;
+    width: 100%;
+    margin: 0 0 6px;
+    white-space: normal;
+  }
+
+  .cartao-admin {
+    padding: 16px;
+  }
+}
+
+/* ---------- Catálogo por disponibilidade: estrutura responsiva ---------- */
+/* A grelha exterior contém os dois grupos; cada grupo ocupa uma linha inteira. */
+#grelha-produtos.grelha-produtos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.grupo-catalogo {
+  width: 100%;
+  min-width: 0;
+}
+
+.grupo-catalogo > p {
+  max-width: 68ch;
+  margin: 0 0 16px;
+  color: var(--cor-texto-suave);
+}
+
+.grupo-catalogo .grelha-produtos {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+}
+
+.grupo-catalogo .cartao-produto {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  #grelha-produtos.grelha-produtos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .grupo-catalogo .grelha-produtos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .grupo-catalogo .cartao-produto-corpo {
+    padding: 16px;
+  }
+
+  .grupo-catalogo .botao-bloco {
+    min-height: 48px;
+  }
+}

@@ -1,9 +1,8 @@
 /**
- * Stelanes-Empório — servidor da API + site da loja
- * Não precisa de "npm install": usa apenas módulos nativos do Node.js.
- * Para arrancar: node server.js
+ * STELANES — servidor da loja.
+ * SUPABASE_URL e SUPABASE_SECRET_KEY são obrigatórias para activar a API ligada à BD.
+ * A chave secreta fica exclusivamente no ambiente do servidor (Render).
  */
-
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -12,279 +11,415 @@ const url = require('url');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN;
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+const SUPABASE_READY = Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY);
 
-if (!ADMIN_TOKEN) {
-  throw new Error('ADMIN_TOKEN não configurado.');
-}
+if (!ADMIN_TOKEN) throw new Error('ADMIN_TOKEN não configurado.');
 
 const DATA_DIR = path.join(__dirname, 'data');
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const PRODUTOS_FILE = path.join(DATA_DIR, 'produtos.json');
 const LOJA_FILE = path.join(DATA_DIR, 'loja.json');
-const PEDIDOS_FILE = path.join(DATA_DIR, 'pedidos.json');
-
-// ---------- Utilitários de dados ----------
 
 function lerJSON(ficheiro, valorPadrao) {
-  try {
-    const conteudo = fs.readFileSync(ficheiro, 'utf-8');
-    return JSON.parse(conteudo);
-  } catch (erro) {
-    return valorPadrao;
-  }
+  try { return JSON.parse(fs.readFileSync(ficheiro, 'utf-8')); }
+  catch { return valorPadrao; }
 }
-
 function escreverJSON(ficheiro, dados) {
   fs.writeFileSync(ficheiro, JSON.stringify(dados, null, 2), 'utf-8');
 }
-
-function novoId() {
-  return crypto.randomBytes(6).toString('hex');
+function novoId() { return crypto.randomBytes(6).toString('hex'); }
+function exigirChaveOperacao(body) {
+  const chave = body && body.request_key;
+  if (typeof chave !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chave)) {
+    const erro = new Error('Chave da operação inválida. Actualize a página e tente novamente.');
+    erro.status = 400;
+    throw erro;
+  }
+  return chave;
 }
-
-// ---------- Utilitários HTTP ----------
 
 function enviarJSON(res, status, corpo) {
   const texto = JSON.stringify(corpo);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(texto),
+    'Cache-Control': 'no-store'
   });
   res.end(texto);
 }
-
 function lerCorpo(req) {
   return new Promise((resolve, reject) => {
-    let partes = [];
+    const partes = [];
     let tamanho = 0;
-    req.on('data', (chunk) => {
+    req.on('data', chunk => {
       tamanho += chunk.length;
-      if (tamanho > 2 * 1024 * 1024) { // limite de 2MB
-        reject(new Error('corpo demasiado grande'));
+      if (tamanho > 2 * 1024 * 1024) {
+        reject(new Error('Corpo demasiado grande'));
         req.destroy();
-        return;
-      }
-      partes.push(chunk);
+      } else partes.push(chunk);
     });
     req.on('end', () => {
-      if (partes.length === 0) return resolve({});
-      try {
-        resolve(JSON.parse(Buffer.concat(partes).toString('utf-8')));
-      } catch (erro) {
-        reject(erro);
-      }
+      if (!partes.length) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(partes).toString('utf8'))); }
+      catch { reject(new Error('JSON inválido')); }
     });
     req.on('error', reject);
   });
 }
+// Sessões administrativas mantidas no servidor; o navegador recebe apenas cookie HttpOnly.
+const SESSOES_ADMIN = new Map();
+const COOKIE_ADMIN = 'stelanes_admin_session';
+const DURACAO_SESSAO_MS = 7 * 24 * 60 * 60 * 1000;
 
+function lerCookies(req) {
+  const texto = req.headers.cookie || '';
+  return Object.fromEntries(texto.split(';').map(parte => {
+    const indice = parte.indexOf('=');
+    return indice < 0 ? ['', ''] : [parte.slice(0, indice).trim(), decodeURIComponent(parte.slice(indice + 1).trim())];
+  }).filter(([chave]) => chave));
+}
+function obterSessao(req) {
+  const id = lerCookies(req)[COOKIE_ADMIN];
+  if (!id) return null;
+  const sessao = SESSOES_ADMIN.get(id);
+  if (!sessao) return null;
+  if (sessao.expiraEm && sessao.expiraEm <= Date.now()) {
+    SESSOES_ADMIN.delete(id);
+    return null;
+  }
+  return { id, sessao };
+}
 function autenticado(req) {
-  const token = req.headers['x-admin-token'];
-  return token && token === ADMIN_TOKEN;
+  return Boolean(obterSessao(req));
+}
+function compararToken(a, b) {
+  const x = Buffer.from(String(a || ''));
+  const y = Buffer.from(String(b || ''));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function definirCookieSessao(res, id, lembrar) {
+  const duracao = lembrar ? `; Max-Age=${Math.floor(DURACAO_SESSAO_MS / 1000)}` : '';
+  res.setHeader('Set-Cookie', `${COOKIE_ADMIN}=${encodeURIComponent(id)}; Path=/; HttpOnly; Secure; SameSite=Lax${duracao}`);
+}
+function limparCookieSessao(res) {
+  res.setHeader('Set-Cookie', `${COOKIE_ADMIN}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+}
+async function supabase(pathname, options = {}) {
+  if (!SUPABASE_READY) throw new Error('A integração Supabase ainda não está configurada no servidor.');
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${pathname}`, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_SECRET_KEY,
+      Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  const body = await response.text();
+  let data = null;
+  try { data = body ? JSON.parse(body) : null; } catch { data = body; }
+  if (!response.ok) {
+    const err = new Error(data?.message || data?.hint || 'Erro na base de dados');
+    err.status = response.status;
+    throw err;
+  }
+  return data;
 }
 
 const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.webmanifest': 'application/manifest+json',
+  '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
+  '.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8',
+  '.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon',
+  '.webmanifest':'application/manifest+json'
 };
-
 function servirFicheiroEstatico(req, res, pathname) {
-  let caminhoRelativo = pathname === '/' ? '/index.html' : pathname;
-  // impede sair da pasta public/ (path traversal)
-  const caminhoAbsoluto = path.normalize(path.join(PUBLIC_DIR, caminhoRelativo));
-  if (!caminhoAbsoluto.startsWith(PUBLIC_DIR)) {
-    res.writeHead(403);
-    return res.end('Proibido');
+  const relativo = pathname === '/' ? '/index.html' : pathname;
+  const ficheiro = path.resolve(PUBLIC_DIR, '.' + relativo);
+  if (!ficheiro.startsWith(PUBLIC_DIR + path.sep) && ficheiro !== path.join(PUBLIC_DIR,'index.html')) {
+    res.writeHead(403); return res.end('Proibido');
   }
-  fs.readFile(caminhoAbsoluto, (erro, conteudo) => {
+  fs.readFile(ficheiro, (erro, conteudo) => {
     if (erro) {
-      // fallback amigável para páginas não encontradas
-      fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (erro2, indexConteudo) => {
-        if (erro2) {
-          res.writeHead(404);
-          return res.end('Não encontrado');
-        }
-        res.writeHead(200, { 'Content-Type': MIME['.html'] });
-        res.end(indexConteudo);
+      fs.readFile(path.join(PUBLIC_DIR,'index.html'), (e, index) => {
+        if (e) { res.writeHead(404); return res.end('Não encontrado'); }
+        res.writeHead(200, {'Content-Type':MIME['.html']}); res.end(index);
       });
       return;
     }
-    const ext = path.extname(caminhoAbsoluto);
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+    res.writeHead(200, {'Content-Type':MIME[path.extname(ficheiro)] || 'application/octet-stream'});
     res.end(conteudo);
   });
 }
 
-// ---------- Rotas da API ----------
+async function tratarAPI(req, res, pathname) {
+  if (pathname === '/api/health' && req.method === 'GET') {
+    return enviarJSON(res, 200, { ok:true, database:SUPABASE_READY ? 'supabase' : 'not_configured' });
+  }
+  if (pathname === '/api/admin/login' && req.method === 'POST') {
+    const body = await lerCorpo(req);
+    if (!compararToken(body.token, ADMIN_TOKEN)) return enviarJSON(res, 401, {erro:'Código incorrecto'});
+    const id = crypto.randomBytes(32).toString('hex');
+    const lembrar = body.lembrar === true;
+    SESSOES_ADMIN.set(id, { expiraEm: lembrar ? Date.now() + DURACAO_SESSAO_MS : null });
+    definirCookieSessao(res, id, lembrar);
+    return enviarJSON(res, 200, {ok:true, lembrar});
+  }
+  if (pathname === '/api/admin/verify' && req.method === 'GET') {
+    return autenticado(req) ? enviarJSON(res, 200, {ok:true}) : enviarJSON(res, 401, {erro:'Não autorizado'});
+  }
+  if (pathname === '/api/admin/logout' && req.method === 'POST') {
+    const sessao = obterSessao(req);
+    if (sessao) SESSOES_ADMIN.delete(sessao.id);
+    limparCookieSessao(res);
+    return enviarJSON(res, 200, {ok:true});
+  }
 
-async function tratarAPI(req, res, pathname, query) {
-  // GET /api/loja
   if (pathname === '/api/loja' && req.method === 'GET') {
     return enviarJSON(res, 200, lerJSON(LOJA_FILE, {}));
   }
-
-  // PUT /api/loja (admin)
   if (pathname === '/api/loja' && req.method === 'PUT') {
-    if (!autenticado(req)) return enviarJSON(res, 401, { erro: 'Não autorizado' });
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const corpo = await lerCorpo(req);
-    const atual = lerJSON(LOJA_FILE, {});
-    const atualizado = { ...atual, ...corpo };
-    escreverJSON(LOJA_FILE, atualizado);
-    return enviarJSON(res, 200, atualizado);
+    const actual = lerJSON(LOJA_FILE, {});
+    const actualizado = {...actual, ...corpo};
+    escreverJSON(LOJA_FILE, actualizado);
+    return enviarJSON(res, 200, actualizado);
   }
 
-  // GET /api/produtos
+  const matchProduto = pathname.match(/^\/api\/produtos\/([0-9a-f-]{36})$/i);
+  if (matchProduto && req.method === 'PUT') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const actualizacao = {};
+    if (body.preco !== undefined) {
+      const preco = Number(body.preco);
+      if (!Number.isFinite(preco) || preco < 0) return enviarJSON(res, 400, {erro:'Preço inválido'});
+      actualizacao.sale_price = preco;
+    }
+    if (body.disponibilidade !== undefined) {
+      if (!['por_encomenda','em_angola','em_transito'].includes(body.disponibilidade)) {
+        return enviarJSON(res, 400, {erro:'Disponibilidade inválida'});
+      }
+      actualizacao.availability = body.disponibilidade;
+    }
+    if (!Object.keys(actualizacao).length) return enviarJSON(res, 400, {erro:'Nenhuma alteração indicada'});
+    const actualizados = await supabase(`products?id=eq.${matchProduto[1]}&select=id,name,sale_price,availability`, {
+      method:'PATCH',
+      headers:{'Prefer':'return=representation'},
+      body:JSON.stringify(actualizacao)
+    });
+    if (!actualizados.length) return enviarJSON(res, 404, {erro:'Produto não encontrado'});
+    return enviarJSON(res, 200, actualizados[0]);
+  }
+
   if (pathname === '/api/produtos' && req.method === 'GET') {
-    return enviarJSON(res, 200, lerJSON(PRODUTOS_FILE, []));
+    const rows = await supabase('products?select=id,sku,name,description,sale_price,availability,is_active&is_active=eq.true&order=name.asc');
+    const ids = rows.map(p => p.id);
+    let stocks = {};
+    if (ids.length) {
+      const balances = await supabase(`inventory_balances?select=product_id,current_stock&product_id=in.(${ids.join(',')})`);
+      for (const row of balances) stocks[row.product_id] = Number(row.current_stock || 0);
+    }
+    return enviarJSON(res, 200, rows.map(p => ({
+      id:p.id, sku:p.sku, nome:p.name, descricao:p.description || '',
+      preco:Number(p.sale_price), estoque:stocks[p.id] || 0,
+      disponibilidade:p.availability
+    })));
   }
 
-  // POST /api/produtos (admin)
-  if (pathname === '/api/produtos' && req.method === 'POST') {
-    if (!autenticado(req)) return enviarJSON(res, 401, { erro: 'Não autorizado' });
-    const corpo = await lerCorpo(req);
-    if (!corpo.nome || typeof corpo.preco !== 'number') {
-      return enviarJSON(res, 400, { erro: 'nome e preco são obrigatórios' });
-    }
-    const produtos = lerJSON(PRODUTOS_FILE, []);
-    const produto = {
-      id: novoId(),
-      nome: corpo.nome,
-      descricao: corpo.descricao || '',
-      preco: corpo.preco,
-      estoque: typeof corpo.estoque === 'number' ? corpo.estoque : 0,
-      imagem: corpo.imagem || '',
-      criadoEm: new Date().toISOString(),
-    };
-    produtos.push(produto);
-    escreverJSON(PRODUTOS_FILE, produtos);
-    return enviarJSON(res, 201, produto);
-  }
-
-  // /api/produtos/:id (GET, PUT, DELETE)
-  const matchProduto = pathname.match(/^\/api\/produtos\/([a-zA-Z0-9_-]+)$/);
-  if (matchProduto) {
-    const id = matchProduto[1];
-    const produtos = lerJSON(PRODUTOS_FILE, []);
-    const indice = produtos.findIndex((p) => p.id === id);
-
-    if (req.method === 'GET') {
-      if (indice === -1) return enviarJSON(res, 404, { erro: 'Produto não encontrado' });
-      return enviarJSON(res, 200, produtos[indice]);
-    }
-
-    if (req.method === 'PUT') {
-      if (!autenticado(req)) return enviarJSON(res, 401, { erro: 'Não autorizado' });
-      if (indice === -1) return enviarJSON(res, 404, { erro: 'Produto não encontrado' });
-      const corpo = await lerCorpo(req);
-      produtos[indice] = { ...produtos[indice], ...corpo, id };
-      escreverJSON(PRODUTOS_FILE, produtos);
-      return enviarJSON(res, 200, produtos[indice]);
-    }
-
-    if (req.method === 'DELETE') {
-      if (!autenticado(req)) return enviarJSON(res, 401, { erro: 'Não autorizado' });
-      if (indice === -1) return enviarJSON(res, 404, { erro: 'Produto não encontrado' });
-      const [removido] = produtos.splice(indice, 1);
-      escreverJSON(PRODUTOS_FILE, produtos);
-      return enviarJSON(res, 200, removido);
-    }
-  }
-
-  // POST /api/pedidos (criar pedido — público)
   if (pathname === '/api/pedidos' && req.method === 'POST') {
-    const corpo = await lerCorpo(req);
-    if (!Array.isArray(corpo.itens) || corpo.itens.length === 0) {
-      return enviarJSON(res, 400, { erro: 'O pedido precisa de pelo menos um item' });
+    const body = await lerCorpo(req);
+    const nome = String(body.cliente?.nome || '').trim();
+    const telefone = String(body.cliente?.telefone || '').trim();
+    if (!nome || !telefone) return enviarJSON(res, 400, {erro:'Nome e telefone são obrigatórios'});
+    if (!Array.isArray(body.itens) || !body.itens.length || body.itens.length > 50) {
+      return enviarJSON(res, 400, {erro:'O pedido deve conter entre 1 e 50 itens'});
     }
-    if (!corpo.cliente || !corpo.cliente.nome || !corpo.cliente.telefone) {
-      return enviarJSON(res, 400, { erro: 'Nome e telefone do cliente são obrigatórios' });
+    const items = body.itens.map(item => ({
+      product_id:item.produtoId,
+      quantity:Number(item.quantidade)
+    }));
+    if (items.some(i => typeof i.product_id !== 'string' || !Number.isFinite(i.quantity) || i.quantity <= 0)) {
+      return enviarJSON(res, 400, {erro:'Itens ou quantidades inválidos'});
     }
-
-    const produtos = lerJSON(PRODUTOS_FILE, []);
-    let total = 0;
-    const itensValidados = [];
-    for (const item of corpo.itens) {
-      const produto = produtos.find((p) => p.id === item.produtoId);
-      if (!produto) continue;
-      const quantidade = Math.max(1, parseInt(item.quantidade, 10) || 1);
-      total += produto.preco * quantidade;
-      itensValidados.push({
-        produtoId: produto.id,
-        nome: produto.nome,
-        preco: produto.preco,
-        quantidade,
-      });
-    }
-    if (itensValidados.length === 0) {
-      return enviarJSON(res, 400, { erro: 'Nenhum item válido no pedido' });
-    }
-
-    const pedidos = lerJSON(PEDIDOS_FILE, []);
-    const pedido = {
-      id: novoId(),
-      itens: itensValidados,
-      total,
-      cliente: {
-        nome: corpo.cliente.nome,
-        telefone: corpo.cliente.telefone,
-        endereco: corpo.cliente.endereco || '',
-        notas: corpo.cliente.notas || '',
-      },
-      status: 'pendente',
-      criadoEm: new Date().toISOString(),
-    };
-    pedidos.push(pedido);
-    escreverJSON(PEDIDOS_FILE, pedidos);
-    return enviarJSON(res, 201, pedido);
+    const result = await supabase('rpc/create_store_order', {
+      method:'POST', body:JSON.stringify({
+        payload:{
+          customer_name:nome,
+          customer_phone:telefone,
+          customer_email:String(body.cliente?.email || '').trim() || null,
+          delivery_address:String(body.cliente?.endereco || '').trim() || null,
+          notes:String(body.cliente?.notas || '').trim() || null,
+          items
+        }
+      })
+    });
+    return enviarJSON(res, 201, {
+      id:result.id, numero:result.order_number, total:Number(result.total),
+      status:result.status,
+      itens:(result.items || []).map(i => ({
+        produtoId:i.product_id, nome:i.name, preco:Number(i.unit_price), quantidade:Number(i.quantity)
+      }))
+    });
   }
 
-  // GET /api/pedidos (admin)
+
+
+  if (pathname === '/api/vendas' && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    if (!Array.isArray(body.itens) || !body.itens.length || body.itens.length > 30) {
+      return enviarJSON(res, 400, {erro:'A venda deve conter entre 1 e 30 artigos'});
+    }
+    const itens = body.itens.map(i => ({product_id:i.produtoId, quantity:Number(i.quantidade)}));
+    if (itens.some(i => typeof i.product_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(i.product_id) ||
+      !Number.isFinite(i.quantity) || i.quantity <= 0)) {
+      return enviarJSON(res, 400, {erro:'Produto ou quantidade inválida'});
+    }
+    const recebido = Number(body.valorRecebido || 0);
+    if (!Number.isFinite(recebido) || recebido < 0) return enviarJSON(res, 400, {erro:'Valor recebido inválido'});
+    const result = await supabase('rpc/create_store_sale', {
+      method:'POST', body:JSON.stringify({p_payload:{
+        warehouse_id:'9857dded-fe82-469c-b52b-b872c864cdc6',
+        request_key:exigirChaveOperacao(body),
+        sale_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
+        amount_paid:recebido,
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        notes:String(body.notas || '').trim() || null,
+        items:itens
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
+  const matchRecebimento = pathname.match(/^\/api\/vendas\/([0-9a-f-]{36})\/recebimentos$/i);
+  if (matchRecebimento && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const valor = Number(body.valor);
+    if (!Number.isFinite(valor) || valor <= 0) return enviarJSON(res, 400, {erro:'Valor recebido inválido'});
+    const result = await supabase('rpc/record_sale_payment', {
+      method:'POST', body:JSON.stringify({p_payload:{
+        sale_id:matchRecebimento[1], amount:valor, request_key:exigirChaveOperacao(body),
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        movement_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
+        description:String(body.descricao || '').trim() || null
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
+  if (pathname === '/api/vendas/historicas' && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    if (!Array.isArray(body.itens) || !body.itens.length || body.itens.length > 30) {
+      return enviarJSON(res, 400, {erro:'Indique pelo menos um artigo'});
+    }
+    const itens = body.itens.map(i => ({
+      name:String(i.nome || '').trim(),
+      quantity:Number(i.quantidade),
+      unit_price:Number(i.preco)
+    }));
+    if (itens.some(i => !i.name || !Number.isFinite(i.quantity) || i.quantity <= 0 ||
+      !Number.isFinite(i.unit_price) || i.unit_price < 0)) {
+      return enviarJSON(res, 400, {erro:'Artigo, quantidade ou preço inválido'});
+    }
+    const data = String(body.data || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return enviarJSON(res, 400, {erro:'Data inválida'});
+    const result = await supabase('rpc/create_historical_sale', {
+      method:'POST',
+      body:JSON.stringify({p_payload:{
+        sale_date:data+'T12:00:00+01:00',
+        request_key:exigirChaveOperacao(body),
+        received_amount:Number(body.valorRecebido),
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        notes:String(body.notas || '').trim() || 'Venda histórica; stock já reflectido no saldo físico',
+        items:itens
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
+  if (pathname === '/api/caixa' && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const valor = Number(body.valor);
+    const categoria = String(body.categoria || '').trim();
+    if (!categoria || !Number.isFinite(valor) || valor <= 0) {
+      return enviarJSON(res, 400, {erro:'Categoria e valor positivo são obrigatórios'});
+    }
+    const result = await supabase('rpc/create_cash_movement', {
+      method:'POST',
+      body:JSON.stringify({p_payload:{
+        movement_type:'saida', category:categoria, amount:valor, request_key:exigirChaveOperacao(body),
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        movement_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
+        description:String(body.descricao || '').trim() || null
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
+  if (pathname === '/api/vendas' && req.method === 'GET') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const vendas = await supabase('sales?select=id,sale_number,sale_date,status,record_origin,stock_already_accounted,total_amount,amount_paid,notes,sale_items(product_name_snapshot,quantity,unit_price,line_total)&order=sale_date.desc');
+    return enviarJSON(res, 200, vendas.map(v => ({
+      id:v.id, numero:v.sale_number, data:v.sale_date, estado:v.status,
+      origem:v.record_origin, stockContabilizado:v.stock_already_accounted,
+      total:Number(v.total_amount), recebido:Number(v.amount_paid || 0), saldo:Number(v.total_amount)-Number(v.amount_paid || 0), notas:v.notes || '',
+      itens:(v.sale_items || []).map(i => ({nome:i.product_name_snapshot, quantidade:Number(i.quantity), preco:Number(i.unit_price), total:Number(i.line_total)}))
+    })));
+  }
+
+  if (pathname === '/api/caixa' && req.method === 'GET') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const movimentos = await supabase('cash_movements?select=id,movement_type,category,amount,payment_method,movement_date,description,is_historical,sale_id&order=movement_date.desc');
+    return enviarJSON(res, 200, movimentos.map(m => ({
+      id:m.id, tipo:m.movement_type, categoria:m.category, valor:Number(m.amount),
+      metodo:m.payment_method || '', data:m.movement_date, descricao:m.description || '',
+      historico:m.is_historical, vendaId:m.sale_id
+    })));
+  }
+
   if (pathname === '/api/pedidos' && req.method === 'GET') {
-    if (!autenticado(req)) return enviarJSON(res, 401, { erro: 'Não autorizado' });
-    return enviarJSON(res, 200, lerJSON(PEDIDOS_FILE, []));
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const orders = await supabase('orders?select=id,order_number,customer_name,customer_phone,delivery_address,status,total_amount,created_at,order_items(product_name_snapshot,quantity,unit_price)&order=created_at.desc');
+    return enviarJSON(res, 200, orders.map(order => ({
+      id:order.id,
+      numero:order.order_number,
+      cliente:{nome:order.customer_name,telefone:order.customer_phone,endereco:order.delivery_address || ''},
+      itens:(order.order_items || []).map(item => ({
+        nome:item.product_name_snapshot, quantidade:Number(item.quantity), preco:Number(item.unit_price)
+      })),
+      total:Number(order.total_amount),
+      status:order.status,
+      criadoEm:order.created_at
+    })));
   }
 
-  // PUT /api/pedidos/:id (admin — atualizar status)
-  const matchPedido = pathname.match(/^\/api\/pedidos\/([a-zA-Z0-9_-]+)$/);
+  const matchPedido = pathname.match(/^\/api\/pedidos\/([0-9a-f-]{36})$/i);
   if (matchPedido && req.method === 'PUT') {
-    if (!autenticado(req)) return enviarJSON(res, 401, { erro: 'Não autorizado' });
-    const id = matchPedido[1];
-    const pedidos = lerJSON(PEDIDOS_FILE, []);
-    const indice = pedidos.findIndex((p) => p.id === id);
-    if (indice === -1) return enviarJSON(res, 404, { erro: 'Pedido não encontrado' });
-    const corpo = await lerCorpo(req);
-    pedidos[indice] = { ...pedidos[indice], ...corpo, id };
-    escreverJSON(PEDIDOS_FILE, pedidos);
-    return enviarJSON(res, 200, pedidos[indice]);
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const result = await supabase('rpc/set_store_order_status', {
+      method:'POST', body:JSON.stringify({p_order_id:matchPedido[1], p_status:body.status})
+    });
+    return enviarJSON(res, 200, result);
   }
 
-  return enviarJSON(res, 404, { erro: 'Rota da API não encontrada' });
+  return enviarJSON(res, 404, {erro:'Rota da API não encontrada'});
 }
 
-// ---------- Servidor principal ----------
-
 const servidor = http.createServer(async (req, res) => {
-  const { pathname, query } = url.parse(req.url, true);
-
+  const {pathname} = url.parse(req.url, true);
   try {
-    if (pathname.startsWith('/api/')) {
-      await tratarAPI(req, res, pathname, query);
-    } else {
-      servirFicheiroEstatico(req, res, pathname);
-    }
+    if (pathname.startsWith('/api/')) await tratarAPI(req,res,pathname);
+    else servirFicheiroEstatico(req,res,pathname);
   } catch (erro) {
-    console.error(erro);
-    enviarJSON(res, 500, { erro: 'Erro interno do servidor' }); }
-
-
+    console.error('Erro API:', erro.message);
+    enviarJSON(res, erro.status && erro.status < 500 ? erro.status : 500,
+      {erro: erro.status && erro.status < 500 ? erro.message : 'Erro interno do servidor'});
+  }
 });
-
-servidor.listen(PORT, () => {
-  console.log(`Stelanes-Empório a correr em http://localhost:${PORT}`);
-});
+servidor.listen(PORT, () => console.log(`STELANES a correr na porta ${PORT}`));

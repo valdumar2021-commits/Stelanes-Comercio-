@@ -1,0 +1,44 @@
+name: Validar painel e SQL
+on:
+  push:
+    branches:
+      - work/catalogo-stock-encomenda-2026-12-22
+  pull_request:
+    branches:
+      - main
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stelanes_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d stelanes_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verificar sintaxe do servidor
+        run: node --check server.js
+      - name: Verificar sintaxe do painel
+        run: node --check public/admin.js
+      - name: Validar integrações e estrutura SQL
+        run: node tests/validate-vendas-caixa.js
+      - name: Executar migração e testes SQL em PostgreSQL descartável
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stelanes_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres-integration.sql
+      - name: Testar vendas concorrentes e última unidade de stock
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stelanes_test
+        run: bash tests/postgres-concurrency.sh

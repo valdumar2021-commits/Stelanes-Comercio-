@@ -1,53 +1,39 @@
 // ---------- Formatação ----------
-
 function formatarKz(valor) {
   return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 }).format(valor) + ' Kz';
 }
 
-// ---------- Carrinho (guardado no browser do cliente) ----------
-
+// ---------- Carrinho ----------
 const CHAVE_CARRINHO = 'stelanes_carrinho';
-
 function obterCarrinho() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE_CARRINHO)) || [];
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(localStorage.getItem(CHAVE_CARRINHO)) || []; }
+  catch { return []; }
 }
-
 function guardarCarrinho(itens) {
   localStorage.setItem(CHAVE_CARRINHO, JSON.stringify(itens));
   atualizarContagemCarrinho();
 }
-
 function adicionarAoCarrinho(produtoId, quantidade = 1) {
   const itens = obterCarrinho();
   const existente = itens.find((i) => i.produtoId === produtoId);
-  if (existente) {
-    existente.quantidade += quantidade;
-  } else {
-    itens.push({ produtoId, quantidade });
-  }
+  if (existente) existente.quantidade += quantidade;
+  else itens.push({ produtoId, quantidade });
   guardarCarrinho(itens);
 }
-
 function atualizarContagemCarrinho() {
   const total = obterCarrinho().reduce((soma, i) => soma + i.quantidade, 0);
-  document.querySelectorAll('#contagem-carrinho').forEach((el) => {
-    el.textContent = total;
-  });
+  document.querySelectorAll('#contagem-carrinho').forEach((el) => { el.textContent = total; });
 }
 
-// ---------- Dados da loja (rodapé / WhatsApp) ----------
-
+// ---------- Dados da loja ----------
 async function carregarDadosLoja() {
   try {
     const resposta = await fetch('/api/loja');
+    if (!resposta.ok) throw new Error('Falha ao carregar dados da loja');
     const loja = await resposta.json();
-    document.querySelectorAll('#rodape-nome').forEach((el) => { el.textContent = loja.nome; });
+    document.querySelectorAll('#rodape-nome').forEach((el) => { el.textContent = loja.nome || ''; });
     document.querySelectorAll('#rodape-whatsapp').forEach((el) => {
-      el.href = `https://wa.me/${loja.whatsapp}`;
+      if (loja.whatsapp) el.href = `https://wa.me/${loja.whatsapp}`;
     });
     return loja;
   } catch (erro) {
@@ -56,73 +42,115 @@ async function carregarDadosLoja() {
   }
 }
 
-// ---------- Catálogo (página inicial) ----------
+// ---------- Catálogo ----------
+function criarGrupo(titulo, descricao, produtos, tipo) {
+  const secao = document.createElement('section');
+  secao.className = 'grupo-catalogo';
+  const cabecalho = document.createElement('div');
+  cabecalho.className = 'seccao-titulo';
+  const h = document.createElement('h3');
+  h.textContent = titulo;
+  const p = document.createElement('p');
+  p.textContent = descricao;
+  cabecalho.append(h);
+  secao.append(cabecalho, p);
+
+  const grelha = document.createElement('div');
+  grelha.className = 'grelha-produtos';
+  produtos.forEach((produto) => {
+    const cartao = document.createElement('article');
+    cartao.className = 'cartao-produto';
+    const corpo = document.createElement('div');
+    corpo.className = 'cartao-produto-corpo';
+    const estado = document.createElement('span');
+    estado.className = 'etiqueta-estado';
+    estado.textContent = tipo === 'stock' ? 'Disponível em stock' : 'Por encomenda';
+    const nome = document.createElement('h3');
+    nome.textContent = produto.nome;
+    const detalhe = document.createElement('p');
+    const descricao = String(produto.descricao || '').trim();
+    const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o/i.test(descricao);
+    detalhe.textContent = tipo === 'stock' && descricaoContraditoria
+      ? 'Disponível para compra imediata.'
+      : descricao;
+    const preco = document.createElement('span');
+    preco.className = 'preco';
+    preco.textContent = formatarKz(produto.preco);
+    corpo.append(estado, nome, detalhe, preco);
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'botao botao-principal botao-bloco';
+    botao.textContent = tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda';
+    botao.addEventListener('click', () => {
+      adicionarAoCarrinho(produto.id, 1);
+      const textoOriginal = tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda';
+      botao.textContent = 'Adicionado ✓';
+      botao.disabled = true;
+      window.setTimeout(() => {
+        botao.textContent = textoOriginal;
+        botao.disabled = false;
+      }, 1200);
+    });
+    corpo.append(botao);
+    cartao.append(corpo);
+    grelha.append(cartao);
+  });
+  secao.append(grelha);
+  return secao;
+}
 
 async function carregarCatalogo() {
   const grelha = document.getElementById('grelha-produtos');
   if (!grelha) return;
-
   try {
     const resposta = await fetch('/api/produtos');
+    if (!resposta.ok) throw new Error('Falha ao carregar produtos');
     const produtos = await resposta.json();
-
     const contagem = document.getElementById('contagem-produtos');
-    if (contagem) contagem.textContent = `${produtos.length} produto${produtos.length === 1 ? '' : 's'}`;
+    if (contagem) contagem.textContent = `${produtos.length} produtos`;
+    grelha.replaceChildren();
 
-    if (produtos.length === 0) {
-      grelha.innerHTML = '<p class="vazio">Ainda sem produtos disponíveis. Volte em breve.</p>';
-      return;
+    // Só produtos assinalados como estando em Angola e com stock físico
+    // positivo são apresentados como disponíveis para compra imediata.
+    const stock = produtos.filter(p => p.disponibilidade === 'em_angola' && Number(p.estoque) > 0);
+    // Todos os restantes ficam no fluxo de encomenda, incluindo os que
+    // ainda estão em trânsito ou aguardam recepção.
+    const encomenda = produtos.filter(p => !(p.disponibilidade === 'em_angola' && Number(p.estoque) > 0));
+
+    if (stock.length) {
+      grelha.append(criarGrupo(
+        'Disponível em stock',
+        'Produtos disponíveis para adicionar ao carrinho e comprar.',
+        stock,
+        'stock'
+      ));
     }
-
-    grelha.innerHTML = '';
-    produtos.forEach((produto) => {
-      const cartao = document.createElement('article');
-      cartao.className = 'cartao-produto';
-
-      const semEstoque = produto.estoque <= 0;
-
-      cartao.innerHTML = `
-        <div class="cartao-produto-imagem">
-          ${produto.imagem
-            ? `<img src="${produto.imagem}" alt="${produto.nome}" loading="lazy">`
-            : 'Sem imagem'}
-        </div>
-        <div class="cartao-produto-corpo">
-          <h3>${produto.nome}</h3>
-          <p>${produto.descricao || ''}</p>
-          ${produto.estoque > 0 && produto.estoque <= 3 ? `<span class="estoque-baixo">Últimas ${produto.estoque} unidades</span>` : ''}
-          <span class="preco">${formatarKz(produto.preco)}</span>
-          <button class="botao botao-principal botao-bloco" ${semEstoque ? 'disabled' : ''} data-id="${produto.id}">
-            ${semEstoque ? 'Esgotado' : 'Adicionar ao carrinho'}
-          </button>
-        </div>
-      `;
-
-      const botao = cartao.querySelector('button');
-      if (!semEstoque) {
-        botao.addEventListener('click', () => {
-          adicionarAoCarrinho(produto.id, 1);
-          botao.textContent = 'Adicionado ✓';
-          setTimeout(() => { botao.textContent = 'Adicionar ao carrinho'; }, 1200);
-        });
-      }
-
-      grelha.appendChild(cartao);
-    });
+    if (encomenda.length) {
+      grelha.append(criarGrupo(
+        'Por encomenda',
+        'Solicite estes produtos. A disponibilidade e o prazo serão confirmados pela nossa equipa.',
+        encomenda,
+        'encomenda'
+      ));
+    }
+    if (!produtos.length) {
+      const vazio = document.createElement('p');
+      vazio.className = 'vazio';
+      vazio.textContent = 'Ainda sem produtos disponíveis. Volte em breve.';
+      grelha.append(vazio);
+    }
   } catch (erro) {
-    grelha.innerHTML = '<p class="vazio">Não foi possível carregar os produtos. Tente novamente mais tarde.</p>';
+    grelha.textContent = 'Não foi possível carregar os produtos. Tente novamente mais tarde.';
     console.error(erro);
   }
 }
-
-// ---------- Arranque ----------
 
 document.addEventListener('DOMContentLoaded', () => {
   atualizarContagemCarrinho();
   carregarDadosLoja();
   carregarCatalogo();
 });
-
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});

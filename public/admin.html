@@ -26,66 +26,140 @@
     <div class="campo">
       <input type="password" id="campo-token" placeholder="Código de administração" required>
     </div>
+    <label class="campo" style="display:flex;align-items:center;gap:10px;">
+      <input type="checkbox" id="manter-sessao">
+      Manter sessão iniciada neste dispositivo por 7 dias
+    </label>
     <button type="submit" class="botao botao-principal botao-bloco">Entrar</button>
   </form>
   <p class="mensagem-estado erro" id="erro-gate"></p>
 </div>
 
 <main class="pagina-admin" id="painel-admin" hidden>
-
+  <div style="display:flex;justify-content:flex-end;margin:12px 0;">
+    <button type="button" id="terminar-sessao" class="acao-linha">Terminar sessão</button>
+  </div>
   <div class="abas">
     <button class="aba-botao ativa" data-aba="produtos">Produtos</button>
     <button class="aba-botao" data-aba="pedidos">Pedidos</button>
+    <button class="aba-botao" data-aba="vendas">Vendas</button>
+    <button class="aba-botao" data-aba="caixa">Caixa</button>
     <button class="aba-botao" data-aba="loja">Dados da loja</button>
   </div>
 
   <section id="aba-produtos">
     <div class="cartao-admin">
-      <h2 style="font-family: var(--fonte-display); margin-top:0;">Novo produto</h2>
-      <form id="form-produto" class="formulario">
-        <div class="linha-form">
-          <div class="campo">
-            <label for="produto-nome">Nome</label>
-            <input id="produto-nome" required>
-          </div>
-          <div class="campo">
-            <label for="produto-preco">Preço (Kz)</label>
-            <input id="produto-preco" type="number" min="0" step="1" required>
-          </div>
-        </div>
-        <div class="linha-form">
-          <div class="campo">
-            <label for="produto-estoque">Estoque</label>
-            <input id="produto-estoque" type="number" min="0" step="1" value="1">
-          </div>
-          <div class="campo">
-            <label for="produto-imagem">URL da imagem (opcional)</label>
-            <input id="produto-imagem" type="url" placeholder="https://…">
-          </div>
-        </div>
-        <div class="campo">
-          <label for="produto-descricao">Descrição</label>
-          <textarea id="produto-descricao"></textarea>
-        </div>
-        <button type="submit" class="botao botao-principal">Adicionar produto</button>
-        <p class="mensagem-estado" id="mensagem-produto"></p>
-      </form>
+      <h2 style="font-family: var(--fonte-display); margin-top:0;">Gestão de produtos</h2>
+      <p>Consulte os produtos e altere o preço e a disponibilidade. O stock é apenas de consulta e continua a ser controlado pelo inventário do STELANES INVOICE.</p>
     </div>
-
     <table class="tabela">
-      <thead>
-        <tr><th>Nome</th><th>Preço</th><th>Estoque</th><th></th></tr>
-      </thead>
+      <thead><tr><th>Nome</th><th>Preço</th><th>Stock</th><th>Disponibilidade</th><th></th></tr></thead>
       <tbody id="tabela-produtos"></tbody>
     </table>
   </section>
 
   <section id="aba-pedidos" hidden>
+    <div class="cartao-admin">
+      <h2 style="font-family: var(--fonte-display); margin-top:0;">Gestão de encomendas</h2>
+      <p>Consulte, confirme ou cancele encomendas. A conclusão da venda só deve ocorrer depois de confirmar a disponibilidade de stock no STELANES INVOICE.</p>
+    </div>
     <table class="tabela">
-      <thead>
-        <tr><th>Pedido</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Estado</th><th></th></tr>
-      </thead>
+      <thead><tr><th>Número</th><th>Cliente</th><th>Produtos</th><th>Total</th><th>Estado</th><th>Ações</th></tr></thead>
       <tbody id="tabela-pedidos"></tbody>
+    </table>
+  </section>
+
+  <section id="aba-vendas" hidden>
+    <div class="cartao-admin">
+      <h2 style="font-family: var(--fonte-display); margin-top:0;">Vendas</h2>
+      <p>Histórico de vendas registadas. As vendas históricas aparecem identificadas e não devem voltar a movimentar o stock.</p>
+      <p class="mensagem-estado" id="estado-vendas">A carregar vendas…</p>
+      <h3>Registar venda normal</h3>
+      <form id="form-venda-normal" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="venda-data">Data (opcional)</label><input type="date" id="venda-data"></div>
+          <div class="campo"><label for="venda-meio">Meio de pagamento</label><input id="venda-meio" placeholder="Ex.: numerário, transferência"></div>
+          <div class="campo"><label for="venda-recebido">Valor recebido (Kz)</label><input type="number" id="venda-recebido" min="0" step="0.01" value="0"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="venda-produto">Produto</label><select id="venda-produto" required></select></div>
+          <div class="campo"><label for="venda-quantidade">Quantidade</label><input type="number" id="venda-quantidade" min="0.001" step="0.001" value="1" required></div>
+          <button type="button" class="acao-linha" id="adicionar-item-venda">Adicionar artigo</button>
+        </div>
+        <ul id="lista-itens-venda"></ul>
+        <p>O preço é obtido do catálogo. O stock só é baixado quando a venda é registada.</p>
+        <div class="campo"><label for="venda-notas">Notas (opcional)</label><input id="venda-notas"></div>
+        <button type="submit" class="botao botao-principal">Registar venda e baixar stock</button>
+        <p class="mensagem-estado" id="mensagem-venda-normal"></p>
+      </form>
+      <h3>Registar recebimento adicional</h3>
+      <form id="form-recebimento" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="recebimento-venda">ID da venda</label><input id="recebimento-venda" required placeholder="ID da venda"></div>
+          <div class="campo"><label for="recebimento-valor">Valor recebido (Kz)</label><input id="recebimento-valor" type="number" min="0.01" step="0.01" required></div>
+          <div class="campo"><label for="recebimento-meio">Meio de pagamento</label><input id="recebimento-meio"></div>
+        </div>
+        <button type="submit" class="botao botao-principal">Registar recebimento</button>
+        <p class="mensagem-estado" id="mensagem-recebimento"></p>
+      </form>
+      <h3>Registar venda histórica</h3>
+      <form id="form-venda-historica" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="historica-data">Data da venda</label><input type="date" id="historica-data" required></div>
+          <div class="campo"><label for="historica-meio">Meio de pagamento (opcional)</label><input id="historica-meio" placeholder="Ex.: numerário, transferência"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="historica-produto">Produto</label><input id="historica-produto" required></div>
+          <div class="campo"><label for="historica-quantidade">Quantidade</label><input type="number" id="historica-quantidade" min="0.001" step="0.001" value="1" required></div>
+          <div class="campo"><label for="historica-preco">Preço unitário (Kz)</label><input type="number" id="historica-preco" min="0" step="0.01" required></div>
+        </div>
+        <button type="button" class="acao-linha" id="adicionar-item-historico">Adicionar artigo</button>
+        <ul id="lista-itens-historicos"></ul>
+        <p><strong>Total calculado: <span id="total-historico">0 Kz</span></strong></p>
+        <div class="campo"><label for="historica-recebido">Total efectivamente recebido (Kz)</label><input type="number" id="historica-recebido" min="0.01" step="0.01" required></div>
+        <div class="campo"><label for="historica-notas">Notas (opcional)</label><input id="historica-notas"></div>
+        <button type="submit" class="botao botao-principal">Guardar venda histórica</button>
+        <p class="mensagem-estado" id="mensagem-venda-historica"></p>
+      </form>
+      <div class="linha-form">
+        <div><strong>Total registado</strong><div id="total-vendas">—</div></div>
+        <div><strong>Vendas concluídas</strong><div id="quantidade-vendas">—</div></div>
+      </div>
+    </div>
+    <table class="tabela">
+      <thead><tr><th>Número/data</th><th>Produtos</th><th>Total</th><th>Recebido / em dívida</th><th>Origem</th><th>Stock</th><th>Acção</th></tr></thead>
+      <tbody id="tabela-vendas"></tbody>
+    </table>
+  </section>
+
+  <section id="aba-caixa" hidden>
+    <div class="cartao-admin">
+      <h2 style="font-family: var(--fonte-display); margin-top:0;">Caixa</h2>
+      <p>Movimentos de dinheiro recebidos e pagos, separados das quantidades de stock.</p>
+      <p class="mensagem-estado" id="estado-caixa">A carregar movimentos…</p>
+      <h3>Registar despesa</h3>
+      <form id="form-despesa" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="despesa-data">Data</label><input type="date" id="despesa-data"></div>
+          <div class="campo"><label for="despesa-categoria">Categoria</label><input id="despesa-categoria" placeholder="Ex.: transporte, embalagem" required></div>
+          <div class="campo"><label for="despesa-valor">Valor (Kz)</label><input type="number" id="despesa-valor" min="0.01" step="0.01" required></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="despesa-meio">Meio de pagamento (opcional)</label><input id="despesa-meio"></div>
+          <div class="campo"><label for="despesa-descricao">Descrição (opcional)</label><input id="despesa-descricao"></div>
+        </div>
+        <button type="submit" class="botao botao-principal">Registar despesa</button>
+        <p class="mensagem-estado" id="mensagem-despesa"></p>
+      </form>
+      <div class="linha-form">
+        <div><strong>Total de entradas</strong><div id="total-entradas">—</div></div>
+        <div><strong>Total de saídas</strong><div id="total-saidas">—</div></div>
+        <div><strong>Saldo líquido</strong><div id="saldo-caixa">—</div></div>
+      </div>
+    </div>
+    <table class="tabela">
+      <thead><tr><th>Data</th><th>Tipo/categoria</th><th>Descrição</th><th>Meio</th><th>Valor</th></tr></thead>
+      <tbody id="tabela-caixa"></tbody>
     </table>
   </section>
 
@@ -130,6 +204,6 @@
 </main>
 
 <script src="/app.js"></script>
-<script src="/admin.js"></script>
+<script src="/admin.js?v=20261223-3"></script>
 </body>
 </html>
