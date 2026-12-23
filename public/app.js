@@ -60,25 +60,16 @@ function criarGrupo(titulo, descricao, produtos, tipo) {
   produtos.forEach((produto) => {
     const cartao = document.createElement('article');
     cartao.className = 'cartao-produto';
-    const imagemPorProduto = {
-      'afiador de facas': '/product-images/afiador-facas.jpg',
-      'dual port': '/product-images/hub-usb-dual-port.jpg',
-      'escova': '/product-images/escova-sapatos.jpg',
-      'gel anti-acne': '/product-images/mooyam-gel-acne.jpg',
-      'pasta de dentes': '/product-images/pasta-dentes-sp6.jpg',
-      'pijamas': '/product-images/pijama-coracoes-preto-vermelho.jpg',
-      'sabonete natural': '/product-images/sabonete-xampu-usman.jpg'
-    };
-    const chaveImagem = String(produto.nome || '').trim().toLocaleLowerCase('pt-PT');
-    const caminhoImagem = imagemPorProduto[chaveImagem];
-    if (caminhoImagem) {
+    const caminhoImagem = String(produto.imagem || '').trim();
+    if (caminhoImagem && caminhoImagem.startsWith('/product-images/')) {
       const molduraImagem = document.createElement('div');
       molduraImagem.className = 'cartao-produto-imagem';
       const imagem = document.createElement('img');
       imagem.src = caminhoImagem;
-      imagem.alt = produto.nome;
+      imagem.alt = produto.nome || 'Fotografia do produto';
       imagem.loading = 'lazy';
       imagem.decoding = 'async';
+      imagem.onerror = () => { molduraImagem.remove(); };
       molduraImagem.append(imagem);
       cartao.append(molduraImagem);
     }
