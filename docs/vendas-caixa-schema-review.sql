@@ -102,7 +102,7 @@ begin
     v_name := nullif(trim(v_item->>'name'), '');
     v_qty := (v_item->>'quantity')::numeric;
     v_price := (v_item->>'unit_price')::numeric;
-    if v_name is null or v_qty <= 0 or v_price < 0 then
+    if v_name is null or v_qty is null or v_qty <= 0 or v_price is null or v_price < 0 then
       raise exception 'Artigo, quantidade ou preço inválido';
     end if;
     v_total := v_total + round(v_qty * v_price, 2);
