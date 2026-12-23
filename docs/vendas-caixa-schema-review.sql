@@ -542,6 +542,7 @@ grant execute on function public.set_store_order_status(uuid,text) to service_ro
 -- Endurecimento de funções preexistentes, após confirmar os seus corpos e dependências.
 -- current_app_role continua executável por authenticated porque as políticas RLS o utilizam.
 revoke execute on function public.current_app_role() from public, anon;
+grant execute on function public.current_app_role() to authenticated;
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 revoke all on function public.rls_auto_enable() from public, anon, authenticated;
 alter function public.set_updated_at() set search_path = pg_catalog, public, pg_temp;
