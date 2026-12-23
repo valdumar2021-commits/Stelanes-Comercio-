@@ -1,4 +1,4 @@
-const CACHE = 'stelanes-emporio-v19';
+const CACHE = 'stelanes-emporio-v20';
 const FICHEIROS_BASE = [
   '/',
   '/style.css?v=stelanes-detalhes-20261224-7',
