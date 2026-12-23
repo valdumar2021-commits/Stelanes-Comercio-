@@ -110,7 +110,7 @@ async function carregarProdutosAdmin() {
     disponibilidade.textContent = ({por_encomenda:'Por encomenda',em_angola:'Em Angola',em_transito:'Em trânsito'})[produto.disponibilidade] || '—';
     const acoes = document.createElement('td');
     const editar = document.createElement('button');
-    editar.type = 'button'; editar.className = 'acao-linha'; editar.textContent = 'Editar preço/estado';
+    editar.type = 'button'; editar.className = 'acao-linha'; editar.textContent = 'Editar produto';
     editar.addEventListener('click', () => editarProduto(produto));
     acoes.appendChild(editar);
     linha.append(nome, preco, stock, disponibilidade, acoes);
@@ -122,6 +122,12 @@ async function carregarProdutosAdmin() {
 // Não existe formulário para adicionar ou remover produtos neste painel.
 
 async function editarProduto(produto) {
+  const novaDescricao = prompt(`Descrição para os detalhes de "${produto.nome}":`, String(produto.descricao || ''));
+  if (novaDescricao === null) return;
+  if (novaDescricao.trim().length > 2000) {
+    alert('A descrição deve ter no máximo 2.000 caracteres.');
+    return;
+  }
   const novoPreco = prompt(`Novo preço para "${produto.nome}" (Kz):`, String(produto.preco));
   if (novoPreco === null) return;
   if (novoPreco.trim() === '' || !Number.isFinite(Number(novoPreco)) || Number(novoPreco) < 0) {
@@ -140,7 +146,7 @@ async function editarProduto(produto) {
   try {
     const resposta = await pedidoAutenticado(`/api/produtos/${produto.id}`, {
       method: 'PUT',
-      body: JSON.stringify({ preco: Number(novoPreco), disponibilidade: estados[indice] }),
+      body: JSON.stringify({ descricao: novaDescricao.trim(), preco: Number(novoPreco), disponibilidade: estados[indice] }),
     });
     if (!resposta.ok) throw new Error('Não foi possível actualizar o produto.');
     await carregarProdutosAdmin();
