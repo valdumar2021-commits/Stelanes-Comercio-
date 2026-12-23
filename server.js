@@ -192,6 +192,12 @@ async function tratarAPI(req, res, pathname) {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const body = await lerCorpo(req);
     const actualizacao = {};
+    if (body.descricao !== undefined) {
+      if (typeof body.descricao !== 'string' || body.descricao.length > 2000) {
+        return enviarJSON(res, 400, {erro:'Descrição inválida (máximo de 2.000 caracteres)'});
+      }
+      actualizacao.description = body.descricao.trim() || null;
+    }
     if (body.preco !== undefined) {
       const preco = Number(body.preco);
       if (!Number.isFinite(preco) || preco < 0) return enviarJSON(res, 400, {erro:'Preço inválido'});
