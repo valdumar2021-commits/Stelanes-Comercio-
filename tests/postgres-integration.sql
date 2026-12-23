@@ -104,4 +104,59 @@ begin
 end;
 $test$;
 
+-- Testes negativos: limites de pagamento, stock, entradas sem venda e privilégios.
+do $negative$
+declare
+  v_sale uuid;
+begin
+  select id into v_sale from public.sales where record_origin='normal' limit 1;
+
+  begin
+    perform public.record_sale_payment(jsonb_build_object(
+      'request_key','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      'sale_id',v_sale,'amount',1,'payment_method','dinheiro'
+    ));
+    raise exception 'Recebimento acima do saldo foi aceite';
+  exception when others then
+    if sqlerrm = 'Recebimento acima do saldo foi aceite' then raise; end if;
+    if sqlerrm not like 'O recebimento excede o saldo em dívida%' then raise; end if;
+  end;
+
+  begin
+    perform public.create_store_sale(jsonb_build_object(
+      'request_key','ffffffff-ffff-4fff-8fff-ffffffffffff',
+      'warehouse_id','9857dded-fe82-469c-b52b-b872c864cdc6',
+      'amount_paid',0,'items',jsonb_build_array(
+        jsonb_build_object('product_id','11111111-1111-4111-8111-111111111111','quantity',999)
+      )
+    ));
+    raise exception 'Venda sem stock suficiente foi aceite';
+  exception when others then
+    if sqlerrm = 'Venda sem stock suficiente foi aceite' then raise; end if;
+    if sqlerrm not like 'Stock insuficiente%' then raise; end if;
+  end;
+
+  begin
+    perform public.create_cash_movement(jsonb_build_object(
+      'request_key','12121212-1212-4212-8212-121212121212',
+      'movement_type','entrada','category','Entrada manual','amount',100
+    ));
+    raise exception 'Entrada manual de caixa foi aceite';
+  exception when others then
+    if sqlerrm = 'Entrada manual de caixa foi aceite' then raise; end if;
+    if sqlerrm <> 'Entradas de vendas devem ser registadas associadas à venda' then raise; end if;
+  end;
+
+  if has_function_privilege('anon','public.create_store_sale(jsonb)','EXECUTE') then
+    raise exception 'anon não deve executar funções de vendas';
+  end if;
+  if has_function_privilege('authenticated','public.record_sale_payment(jsonb)','EXECUTE') then
+    raise exception 'authenticated não deve executar funções de recebimento';
+  end if;
+  if not has_function_privilege('service_role','public.create_store_sale(jsonb)','EXECUTE') then
+    raise exception 'service_role deve executar funções do backend';
+  end if;
+end;
+$negative$;
+
 select 'POSTGRES INTEGRATION TESTS: OK' as resultado;
