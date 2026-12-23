@@ -43,7 +43,7 @@ async function carregarDadosLoja() {
 }
 
 // ---------- Catálogo ----------
-function criarGrupo(titulo, descricao, produtos, permitirCarrinho) {
+function criarGrupo(titulo, descricao, produtos, tipo) {
   const secao = document.createElement('section');
   secao.className = 'grupo-catalogo';
   const cabecalho = document.createElement('div');
@@ -64,7 +64,7 @@ function criarGrupo(titulo, descricao, produtos, permitirCarrinho) {
     corpo.className = 'cartao-produto-corpo';
     const estado = document.createElement('span');
     estado.className = 'etiqueta-estado';
-    estado.textContent = permitirCarrinho ? 'Por encomenda' : (produto.disponibilidade === 'em_angola' ? 'Em Angola · a aguardar recepção' : 'Em trânsito');
+    estado.textContent = tipo === 'stock' ? 'Disponível em stock' : 'Por encomenda';
     const nome = document.createElement('h3');
     nome.textContent = produto.nome;
     const detalhe = document.createElement('p');
@@ -74,22 +74,21 @@ function criarGrupo(titulo, descricao, produtos, permitirCarrinho) {
     preco.textContent = formatarKz(produto.preco);
     corpo.append(estado, nome, detalhe, preco);
 
-    if (permitirCarrinho) {
-      const botao = document.createElement('button');
-      botao.className = 'botao botao-principal botao-bloco';
-      botao.textContent = 'Solicitar encomenda';
-      botao.addEventListener('click', () => {
-        adicionarAoCarrinho(produto.id, 1);
-        botao.textContent = 'Adicionado ✓';
-        window.setTimeout(() => { botao.textContent = 'Solicitar encomenda'; }, 1200);
-      });
-      corpo.append(botao);
-    } else {
-      const aviso = document.createElement('p');
-      aviso.className = 'aviso-disponibilidade';
-      aviso.textContent = 'Ainda não disponível para entrega.';
-      corpo.append(aviso);
-    }
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'botao botao-principal botao-bloco';
+    botao.textContent = tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda';
+    botao.addEventListener('click', () => {
+      adicionarAoCarrinho(produto.id, 1);
+      const textoOriginal = tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda';
+      botao.textContent = 'Adicionado ✓';
+      botao.disabled = true;
+      window.setTimeout(() => {
+        botao.textContent = textoOriginal;
+        botao.disabled = false;
+      }, 1200);
+    });
+    corpo.append(botao);
     cartao.append(corpo);
     grelha.append(cartao);
   });
@@ -107,12 +106,30 @@ async function carregarCatalogo() {
     const contagem = document.getElementById('contagem-produtos');
     if (contagem) contagem.textContent = `${produtos.length} produtos`;
     grelha.replaceChildren();
-    const encomenda = produtos.filter(p => p.disponibilidade === 'por_encomenda');
-    const angola = produtos.filter(p => p.disponibilidade === 'em_angola');
-    const transito = produtos.filter(p => p.disponibilidade === 'em_transito');
-    if (encomenda.length) grelha.append(criarGrupo('Por encomenda', 'Pode solicitar estes produtos. A disponibilidade e o prazo serão confirmados pela nossa equipa.', encomenda, true));
-    if (angola.length) grelha.append(criarGrupo('A caminho da nossa loja', 'Os produtos já estão em Angola, mas aguardam recepção. Ainda não aceitamos pedidos para entrega imediata.', angola, false));
-    if (transito.length) grelha.append(criarGrupo('Em trânsito', 'Estes produtos ainda estão a caminho de Angola e não estão disponíveis para encomenda neste momento.', transito, false));
+
+    // Só produtos assinalados como estando em Angola e com stock físico
+    // positivo são apresentados como disponíveis para compra imediata.
+    const stock = produtos.filter(p => p.disponibilidade === 'em_angola' && Number(p.estoque) > 0);
+    // Todos os restantes ficam no fluxo de encomenda, incluindo os que
+    // ainda estão em trânsito ou aguardam recepção.
+    const encomenda = produtos.filter(p => !(p.disponibilidade === 'em_angola' && Number(p.estoque) > 0));
+
+    if (stock.length) {
+      grelha.append(criarGrupo(
+        'Disponível em stock',
+        'Produtos disponíveis para adicionar ao carrinho e comprar.',
+        stock,
+        'stock'
+      ));
+    }
+    if (encomenda.length) {
+      grelha.append(criarGrupo(
+        'Por encomenda',
+        'Solicite estes produtos. A disponibilidade e o prazo serão confirmados pela nossa equipa.',
+        encomenda,
+        'encomenda'
+      ));
+    }
     if (!produtos.length) {
       const vazio = document.createElement('p');
       vazio.className = 'vazio';
