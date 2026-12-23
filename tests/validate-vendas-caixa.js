@@ -56,6 +56,9 @@ for (const field of ['movement_type','category','amount','payment_method','movem
   assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo de caixa ausente no SQL: ' + field);
 }
 assert.match(sql, /security definer/gi);
+assert.ok(js.includes('localStorage.setItem(nome, chave)'), 'A chave deve sobreviver a recarregamentos.');
+assert.ok(js.includes('localStorage.removeItem'), 'A chave deve ser removida após sucesso.');
+assert.equal(js.split('request_key:chaveOperacao(').length - 1, 4, 'Os quatro formulários devem enviar a chave.');
 assert.ok(sql.includes('create table if not exists public.operation_requests'));
 assert.equal(sql.split('pg_advisory_xact_lock(').length - 1, 4, 'As quatro operações devem bloquear a chave idempotente.');
 assert.equal(sql.split('insert into public.operation_requests(').length - 1, 4, 'As quatro operações devem guardar a resposta.');
