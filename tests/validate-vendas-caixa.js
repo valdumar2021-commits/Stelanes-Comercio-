@@ -56,7 +56,7 @@ for (const field of ['movement_type','category','amount','payment_method','movem
   assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo de caixa ausente no SQL: ' + field);
 }
 assert.match(sql, /security definer/gi);
-assert.ok(js.includes('localStorage.setItem(nome, chave)'), 'A chave deve sobreviver a recarregamentos.');
+assert.ok(js.includes('localStorage.setItem(nome, JSON.stringify(registo))'), 'A chave e a impressão devem sobreviver a recarregamentos.');
 assert.ok(js.includes('localStorage.removeItem'), 'A chave deve ser removida após sucesso.');
 assert.equal(js.split('request_key:chaveOperacao(').length - 1, 4, 'Os quatro formulários devem enviar a chave.');
 assert.ok(sql.includes('create table if not exists public.operation_requests'));
@@ -64,6 +64,7 @@ assert.equal(sql.split('pg_advisory_xact_lock(').length - 1, 4, 'As quatro opera
 assert.equal(sql.split('insert into public.operation_requests(').length - 1, 4, 'As quatro operações devem guardar a resposta.');
 assert.equal(server.split('request_key:exigirChaveOperacao(body)').length - 1, 4, 'O backend deve encaminhar as quatro chaves.');
 assert.ok(js.includes('crypto.randomUUID()'), 'O painel deve gerar chaves únicas.');
+assert.ok(js.includes('registo.impressao !== impressao'), 'A chave deve mudar quando os dados do formulário mudam.');
 assert.equal(js.split('concluirOperacao(').length - 1, 5, 'Os quatro formulários devem renovar a chave após sucesso.');
 
 console.log('Validação estática STELANES Vendas/Caixa: OK');
