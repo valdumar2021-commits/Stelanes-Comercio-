@@ -29,6 +29,15 @@ function escreverJSON(ficheiro, dados) {
   fs.writeFileSync(ficheiro, JSON.stringify(dados, null, 2), 'utf-8');
 }
 function novoId() { return crypto.randomBytes(6).toString('hex'); }
+function exigirChaveOperacao(body) {
+  const chave = body && body.request_key;
+  if (typeof chave !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chave)) {
+    const erro = new Error('Chave da operação inválida. Actualize a página e tente novamente.');
+    erro.status = 400;
+    throw erro;
+  }
+  return chave;
+}
 
 function enviarJSON(res, status, corpo) {
   const texto = JSON.stringify(corpo);
@@ -273,6 +282,7 @@ async function tratarAPI(req, res, pathname) {
     const result = await supabase('rpc/create_store_sale', {
       method:'POST', body:JSON.stringify({p_payload:{
         warehouse_id:'9857dded-fe82-469c-b52b-b872c864cdc6',
+        request_key:exigirChaveOperacao(body),
         sale_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
         amount_paid:recebido,
         payment_method:String(body.meioPagamento || '').trim() || null,
@@ -291,7 +301,7 @@ async function tratarAPI(req, res, pathname) {
     if (!Number.isFinite(valor) || valor <= 0) return enviarJSON(res, 400, {erro:'Valor recebido inválido'});
     const result = await supabase('rpc/record_sale_payment', {
       method:'POST', body:JSON.stringify({p_payload:{
-        sale_id:matchRecebimento[1], amount:valor,
+        sale_id:matchRecebimento[1], amount:valor, request_key:exigirChaveOperacao(body),
         payment_method:String(body.meioPagamento || '').trim() || null,
         movement_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
         description:String(body.descricao || '').trim() || null
@@ -321,6 +331,7 @@ async function tratarAPI(req, res, pathname) {
       method:'POST',
       body:JSON.stringify({p_payload:{
         sale_date:data+'T12:00:00+01:00',
+        request_key:exigirChaveOperacao(body),
         received_amount:Number(body.valorRecebido),
         payment_method:String(body.meioPagamento || '').trim() || null,
         notes:String(body.notas || '').trim() || 'Venda histórica; stock já reflectido no saldo físico',
@@ -341,7 +352,7 @@ async function tratarAPI(req, res, pathname) {
     const result = await supabase('rpc/create_cash_movement', {
       method:'POST',
       body:JSON.stringify({p_payload:{
-        movement_type:'saida', category:categoria, amount:valor,
+        movement_type:'saida', category:categoria, amount:valor, request_key:exigirChaveOperacao(body),
         payment_method:String(body.meioPagamento || '').trim() || null,
         movement_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
         description:String(body.descricao || '').trim() || null
