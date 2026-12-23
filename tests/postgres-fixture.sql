@@ -3,6 +3,15 @@
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
+create function public.current_app_role() returns text
+language sql stable as $ select 'operator'::text; $;
+create function public.handle_new_user() returns trigger
+language plpgsql as $ begin return new; end; $;
+create function public.rls_auto_enable() returns event_trigger
+language plpgsql as $ begin null; end; $;
+create function public.set_updated_at() returns trigger
+language plpgsql as $ begin new.updated_at = now(); return new; end; $;
+
 create table public.clients (id uuid primary key default gen_random_uuid());
 create table public.warehouses (id uuid primary key default gen_random_uuid());
 create table public.orders (
