@@ -252,6 +252,72 @@ async function carregarCaixaAdmin() {
   }
 }
 
+
+const itensHistoricos = [];
+function actualizarResumoHistorico() {
+  const total=itensHistoricos.reduce((s,i)=>s+i.quantidade*i.preco,0);
+  document.getElementById('total-historico').textContent=formatarKz(total);
+  const lista=document.getElementById('lista-itens-historicos');
+  lista.replaceChildren();
+  itensHistoricos.forEach((i,idx)=>{
+    const li=document.createElement('li');
+    li.textContent=i.quantidade+' × '+i.nome+' — '+formatarKz(i.preco);
+    const remover=document.createElement('button');
+    remover.type='button'; remover.className='acao-linha'; remover.textContent='Remover';
+    remover.addEventListener('click',()=>{itensHistoricos.splice(idx,1);actualizarResumoHistorico();});
+    li.appendChild(remover);lista.appendChild(li);
+  });
+}
+document.getElementById('adicionar-item-historico').addEventListener('click',()=>{
+  const nome=document.getElementById('historica-produto').value.trim();
+  const quantidade=Number(document.getElementById('historica-quantidade').value);
+  const preco=Number(document.getElementById('historica-preco').value);
+  if(!nome || !Number.isFinite(quantidade) || quantidade<=0 || !Number.isFinite(preco) || preco<0) {
+    alert('Preencha produto, quantidade e preço unitário correctamente.');return;
+  }
+  itensHistoricos.push({nome,quantidade,preco});
+  document.getElementById('historica-produto').value='';
+  document.getElementById('historica-quantidade').value='1';
+  document.getElementById('historica-preco').value='';
+  actualizarResumoHistorico();
+});
+document.getElementById('form-venda-historica').addEventListener('submit',async evento=>{
+  evento.preventDefault();
+  const msg=document.getElementById('mensagem-venda-historica');
+  const recebido=Number(document.getElementById('historica-recebido').value);
+  const total=itensHistoricos.reduce((s,i)=>s+i.quantidade*i.preco,0);
+  if(!itensHistoricos.length){msg.textContent='Adicione pelo menos um artigo.';return;}
+  if(Math.round(total*100)!==Math.round(recebido*100)){msg.textContent='O valor recebido deve corresponder ao total dos artigos.';return;}
+  msg.textContent='A guardar…';
+  try{
+    const r=await pedidoAutenticado('/api/vendas/historicas',{method:'POST',body:JSON.stringify({
+      data:document.getElementById('historica-data').value,
+      meioPagamento:document.getElementById('historica-meio').value,
+      valorRecebido:recebido,notas:document.getElementById('historica-notas').value,itens:itensHistoricos
+    })});
+    const result=await r.json();if(!r.ok)throw new Error(result.erro || 'Não foi possível guardar.');
+    msg.textContent='Venda histórica registada. O stock não foi alterado.';
+    itensHistoricos.splice(0);evento.target.reset();actualizarResumoHistorico();
+    await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin()]);
+  }catch(e){msg.textContent=e.message;}
+});
+document.getElementById('form-despesa').addEventListener('submit',async evento=>{
+  evento.preventDefault();
+  const msg=document.getElementById('mensagem-despesa');msg.textContent='A guardar…';
+  try{
+    const r=await pedidoAutenticado('/api/caixa',{method:'POST',body:JSON.stringify({
+      data:document.getElementById('despesa-data').value,
+      categoria:document.getElementById('despesa-categoria').value,
+      valor:Number(document.getElementById('despesa-valor').value),
+      meioPagamento:document.getElementById('despesa-meio').value,
+      descricao:document.getElementById('despesa-descricao').value
+    })});
+    const result=await r.json();if(!r.ok)throw new Error(result.erro || 'Não foi possível registar.');
+    msg.textContent='Despesa registada.';
+    evento.target.reset();await carregarCaixaAdmin();
+  }catch(e){msg.textContent=e.message;}
+});
+
 // ---------- Dados da loja ----------
 
 async function carregarLojaAdmin() {
