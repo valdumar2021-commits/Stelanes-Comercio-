@@ -47,7 +47,7 @@ async function entrarNoPainel() {
   document.getElementById('painel-admin').hidden = false;
   await Promise.all([carregarProdutosAdmin(), carregarLojaAdmin()]);
   await carregarPedidosAdmin();
-  await Promise.all([carregarVendasAdmin(), carregarCaixaAdmin()]);
+  await Promise.all([carregarVendasAdmin(), carregarCaixaAdmin(), prepararFormularioVenda()]);
 }
 
 // ---------- Abas ----------
@@ -198,7 +198,7 @@ async function carregarVendasAdmin() {
     document.getElementById('quantidade-vendas').textContent = String(concluidas.length);
     if (!vendas.length) {
       const tr=document.createElement('tr'); const td=document.createElement('td');
-      td.colSpan=5; td.textContent='Ainda não existem vendas registadas.'; tr.appendChild(td); corpo.appendChild(tr);
+      td.colSpan=7; td.textContent='Ainda não existem vendas registadas.'; tr.appendChild(td); corpo.appendChild(tr);
     }
     vendas.forEach(v => {
       const tr=document.createElement('tr');
@@ -206,10 +206,17 @@ async function carregarVendasAdmin() {
         '#'+(v.numero || v.id)+' — '+formatarData(v.data),
         (v.itens || []).map(i => i.quantidade+'× '+i.nome).join(', '),
         formatarKz(v.total),
+        formatarKz(v.recebido)+' / '+formatarKz(v.saldo),
         v.origem === 'historica' ? 'Histórica' : 'Normal',
         v.stockContabilizado ? 'Já contabilizado' : 'Movimenta stock'
       ];
       cells.forEach(value => { const td=document.createElement('td'); td.textContent=value; tr.appendChild(td); });
+      if (v.saldo > 0 && v.estado === 'concluida') {
+        const acao=document.createElement('td');
+        const botao=document.createElement('button');botao.type='button';botao.className='acao-linha';botao.textContent='Receber prestação';
+        botao.addEventListener('click',()=>{document.getElementById('recebimento-venda').value=v.id;document.getElementById('recebimento-valor').focus();});
+        acao.appendChild(botao);tr.appendChild(acao);
+      } else { const acao=document.createElement('td'); acao.textContent='—'; tr.appendChild(acao); }
       corpo.appendChild(tr);
     });
     estado.textContent='Dados actualizados.';
@@ -318,6 +325,66 @@ document.getElementById('form-despesa').addEventListener('submit',async evento=>
   }catch(e){msg.textContent=e.message;}
 });
 
+
+const itensVenda = [];
+let catalogoVenda = [];
+async function prepararFormularioVenda() {
+  const resposta=await fetch('/api/produtos',{cache:'no-store'});
+  if(!resposta.ok) throw new Error('Não foi possível carregar produtos.');
+  catalogoVenda=await resposta.json();
+  const select=document.getElementById('venda-produto');select.replaceChildren();
+  catalogoVenda.forEach(p=>{
+    const option=document.createElement('option');option.value=p.id;
+    option.textContent=p.nome+' — '+formatarKz(p.preco)+' (stock: '+p.estoque+')';
+    select.appendChild(option);
+  });
+}
+function actualizarItensVenda() {
+  const lista=document.getElementById('lista-itens-venda');lista.replaceChildren();
+  itensVenda.forEach((item,index)=>{
+    const p=catalogoVenda.find(x=>x.id===item.produtoId);
+    const li=document.createElement('li');li.textContent=item.quantidade+' × '+(p?.nome || 'Produto')+' — '+formatarKz(item.quantidade*(p?.preco || 0));
+    const b=document.createElement('button');b.type='button';b.className='acao-linha';b.textContent='Remover';
+    b.addEventListener('click',()=>{itensVenda.splice(index,1);actualizarItensVenda();});
+    li.appendChild(b);lista.appendChild(li);
+  });
+}
+document.getElementById('adicionar-item-venda').addEventListener('click',()=>{
+  const produtoId=document.getElementById('venda-produto').value;
+  const quantidade=Number(document.getElementById('venda-quantidade').value);
+  if(!produtoId || !Number.isFinite(quantidade) || quantidade<=0){alert('Escolha um produto e uma quantidade válida.');return;}
+  itensVenda.push({produtoId,quantidade});actualizarItensVenda();
+});
+document.getElementById('form-venda-normal').addEventListener('submit',async e=>{
+  e.preventDefault();const msg=document.getElementById('mensagem-venda-normal');
+  if(!itensVenda.length){msg.textContent='Adicione pelo menos um artigo.';return;}
+  msg.textContent='A validar stock e a registar…';
+  try{
+    const r=await pedidoAutenticado('/api/vendas',{method:'POST',body:JSON.stringify({
+      data:document.getElementById('venda-data').value,
+      meioPagamento:document.getElementById('venda-meio').value,
+      valorRecebido:Number(document.getElementById('venda-recebido').value || 0),
+      notas:document.getElementById('venda-notas').value,itens:itensVenda
+    })});
+    const data=await r.json();if(!r.ok)throw new Error(data.erro || 'Não foi possível registar venda.');
+    msg.textContent='Venda '+data.sale_number+' registada. Total: '+formatarKz(Number(data.total))+'. Em dívida: '+formatarKz(Number(data.balance_due))+'.';
+    itensVenda.splice(0);e.target.reset();actualizarItensVenda();
+    await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin(),carregarProdutosAdmin(),prepararFormularioVenda()]);
+  }catch(err){msg.textContent=err.message;}
+});
+document.getElementById('form-recebimento').addEventListener('submit',async e=>{
+  e.preventDefault();const msg=document.getElementById('mensagem-recebimento');msg.textContent='A registar…';
+  try{
+    const id=document.getElementById('recebimento-venda').value.trim();
+    const r=await pedidoAutenticado('/api/vendas/'+encodeURIComponent(id)+'/recebimentos',{method:'POST',body:JSON.stringify({
+      valor:Number(document.getElementById('recebimento-valor').value),
+      meioPagamento:document.getElementById('recebimento-meio').value
+    })});
+    const data=await r.json();if(!r.ok)throw new Error(data.erro || 'Não foi possível registar recebimento.');
+    msg.textContent='Recebimento registado. Saldo em dívida: '+formatarKz(Number(data.balance_due))+'.';
+    e.target.reset();await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin()]);
+  }catch(err){msg.textContent=err.message;}
+});
 // ---------- Dados da loja ----------
 
 async function carregarLojaAdmin() {
