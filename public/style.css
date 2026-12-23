@@ -1090,3 +1090,44 @@ input::placeholder, textarea::placeholder { color: #899184; }
   .hero-slogan { margin-bottom: 20px !important; }
   .hub-ilustracao { border-radius: 18px; }
 }
+
+
+/* Refinamento dos cartões do catálogo — sem alterar dados comerciais */
+.grupo-catalogo > .seccao-titulo {
+  margin-bottom: 10px;
+}
+.grupo-catalogo > p {
+  margin: 0 0 18px;
+  line-height: 1.55;
+}
+.grupo-catalogo .cartao-produto {
+  border-radius: 18px;
+  box-shadow: 0 7px 22px rgba(52, 61, 50, .055);
+}
+.grupo-catalogo .etiqueta-estado {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 7px 12px;
+  border-color: var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie-alt);
+  color: var(--cor-accent);
+  font-family: var(--fonte-corpo);
+  font-size: .76rem;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+.grupo-catalogo .cartao-produto-corpo {
+  gap: 10px;
+}
+.grupo-catalogo .cartao-produto-corpo p {
+  line-height: 1.55;
+}
+@media (max-width: 600px) {
+  #grelha-produtos.grelha-produtos { gap: 22px; }
+  .grupo-catalogo .grelha-produtos { gap: 12px; }
+  .grupo-catalogo > p { margin-bottom: 14px; }
+  .grupo-catalogo .cartao-produto-corpo { padding: 15px; gap: 9px; }
+  .grupo-catalogo .etiqueta-estado { padding: 6px 11px; }
+}
