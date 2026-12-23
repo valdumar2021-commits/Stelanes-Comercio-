@@ -17,8 +17,17 @@ function chaveOperacao(form, payload) {
   if (guardado) {
     try { registo = JSON.parse(guardado); } catch { registo = { chave: guardado }; }
   }
-  // Mantém chaves antigas na primeira tentativa de recuperação; depois compara o conteúdo.
-  if (!registo || !registo.chave || (registo.impressao && registo.impressao !== impressao)) {
+  // Se os dados mudaram após uma tentativa incerta, não renovar silenciosamente a chave:
+  // isso poderia duplicar uma operação que o servidor já concluiu.
+  if (registo && registo.chave && registo.impressao && registo.impressao !== impressao) {
+    const confirmado = window.confirm(
+      'Os dados deste formulário foram alterados desde a última tentativa. ' +
+      'A operação anterior pode já ter sido registada. Verifique primeiro a lista de vendas/caixa. ' +
+      'Só escolha OK se confirmou que a operação anterior NÃO foi registada.'
+    );
+    if (!confirmado) throw new Error('Operação interrompida. Verifique o registo anterior antes de tentar novamente.');
+    registo = { chave: crypto.randomUUID(), impressao };
+  } else if (!registo || !registo.chave) {
     registo = { chave: crypto.randomUUID(), impressao };
   } else if (!registo.impressao) {
     registo.impressao = impressao;
