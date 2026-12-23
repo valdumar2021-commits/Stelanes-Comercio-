@@ -1461,3 +1461,63 @@ input::placeholder, textarea::placeholder { color: #899184; }
     animation: none !important;
   }
 }
+
+
+/* STELANES | Atalhos visuais por categoria */
+.atalhos-categorias {
+  margin: 0 auto 34px;
+}
+.atalhos-categorias-titulo {
+  margin-bottom: 14px;
+}
+.atalhos-categorias-titulo h2 {
+  margin: 4px 0 0;
+  font-family: var(--fonte-display);
+  font-size: 1.55rem;
+}
+.atalhos-categorias-lista {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 3px 2px 12px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.atalho-categoria {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.atalho-categoria:hover,
+.atalho-categoria.is-active {
+  border-color: var(--cor-accent);
+  background: var(--cor-accent);
+  color: #fff;
+}
+.atalho-categoria:focus-visible {
+  outline: 2px solid var(--cor-accent);
+  outline-offset: 3px;
+}
+.atalho-categoria-placeholder {
+  color: var(--cor-texto-suave);
+  font-size: .9rem;
+}
+@media (max-width: 700px) {
+  .grupo-catalogo .cartao-produto-imagem {
+    aspect-ratio: 2 / 1;
+  }
+  .grupo-catalogo .cartao-produto-imagem img {
+    padding: 4px;
+  }
+  .atalhos-categorias {
+    margin-bottom: 26px;
+  }
+}
