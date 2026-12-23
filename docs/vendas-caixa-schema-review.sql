@@ -27,7 +27,7 @@ create table if not exists public.sales (
 -- Compatibilidade com eventual versão anterior da tabela de vendas.
 alter table public.sales
   add column if not exists amount_paid numeric(14,2) not null default 0;
-do $
+do $migration$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -38,7 +38,7 @@ begin
       check (amount_paid >= 0 and amount_paid <= total_amount);
   end if;
 end;
-$;
+$migration$;
 
 create table if not exists public.sale_items (
   id uuid primary key default gen_random_uuid(),
