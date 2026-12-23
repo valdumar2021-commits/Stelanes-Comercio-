@@ -74,6 +74,34 @@
       <h2 style="font-family: var(--fonte-display); margin-top:0;">Vendas</h2>
       <p>Histórico de vendas registadas. As vendas históricas aparecem identificadas e não devem voltar a movimentar o stock.</p>
       <p class="mensagem-estado" id="estado-vendas">A carregar vendas…</p>
+      <h3>Registar venda normal</h3>
+      <form id="form-venda-normal" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="venda-data">Data (opcional)</label><input type="date" id="venda-data"></div>
+          <div class="campo"><label for="venda-meio">Meio de pagamento</label><input id="venda-meio" placeholder="Ex.: numerário, transferência"></div>
+          <div class="campo"><label for="venda-recebido">Valor recebido (Kz)</label><input type="number" id="venda-recebido" min="0" step="0.01" value="0"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="venda-produto">Produto</label><select id="venda-produto" required></select></div>
+          <div class="campo"><label for="venda-quantidade">Quantidade</label><input type="number" id="venda-quantidade" min="0.001" step="0.001" value="1" required></div>
+          <button type="button" class="acao-linha" id="adicionar-item-venda">Adicionar artigo</button>
+        </div>
+        <ul id="lista-itens-venda"></ul>
+        <p>O preço é obtido do catálogo. O stock só é baixado quando a venda é registada.</p>
+        <div class="campo"><label for="venda-notas">Notas (opcional)</label><input id="venda-notas"></div>
+        <button type="submit" class="botao botao-principal">Registar venda e baixar stock</button>
+        <p class="mensagem-estado" id="mensagem-venda-normal"></p>
+      </form>
+      <h3>Registar recebimento adicional</h3>
+      <form id="form-recebimento" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="recebimento-venda">ID da venda</label><input id="recebimento-venda" required placeholder="ID da venda"></div>
+          <div class="campo"><label for="recebimento-valor">Valor recebido (Kz)</label><input id="recebimento-valor" type="number" min="0.01" step="0.01" required></div>
+          <div class="campo"><label for="recebimento-meio">Meio de pagamento</label><input id="recebimento-meio"></div>
+        </div>
+        <button type="submit" class="botao botao-principal">Registar recebimento</button>
+        <p class="mensagem-estado" id="mensagem-recebimento"></p>
+      </form>
       <h3>Registar venda histórica</h3>
       <form id="form-venda-historica" class="formulario">
         <div class="linha-form">
@@ -99,7 +127,7 @@
       </div>
     </div>
     <table class="tabela">
-      <thead><tr><th>Número/data</th><th>Produtos</th><th>Total</th><th>Origem</th><th>Stock</th></tr></thead>
+      <thead><tr><th>Número/data</th><th>Produtos</th><th>Total</th><th>Recebido / em dívida</th><th>Origem</th><th>Stock</th></tr></thead>
       <tbody id="tabela-vendas"></tbody>
     </table>
   </section>
@@ -176,6 +204,6 @@
 </main>
 
 <script src="/app.js"></script>
-<script src="/admin.js?v=20261223-2"></script>
+<script src="/admin.js?v=20261223-3"></script>
 </body>
 </html>
