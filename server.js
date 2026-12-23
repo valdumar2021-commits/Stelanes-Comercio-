@@ -223,7 +223,7 @@ async function tratarAPI(req, res, pathname) {
     }
     const imagensPorSku = {
       'ST-001': '/product-images/hub-usb-dual-port.jpg',
-      'ST-002': '/product-images/pijama-coracoes.jpg',
+      'ST-002': '/product-images/pijama-coracoes-preto-vermelho.jpg',
       'ST-003': '/product-images/mooyam-gel-acne.jpg',
       'ST-004': '/product-images/sabonete-xampu-usman.jpg',
       'ST-005': '/product-images/pasta-dentes-sp6.jpg',
