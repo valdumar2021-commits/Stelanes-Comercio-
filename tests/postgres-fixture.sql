@@ -34,3 +34,12 @@ create table public.stock_movements (
   reference text,
   notes text
 );
+
+-- A função existe no Supabase central; este stub permite testar o replace
+-- da migração sem depender da base real.
+create function public.set_store_order_status(p_order_id uuid, p_status text)
+returns jsonb
+language sql
+as $$
+  select jsonb_build_object('id', p_order_id, 'status', p_status);
+$$;
