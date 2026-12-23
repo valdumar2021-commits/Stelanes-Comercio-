@@ -286,3 +286,42 @@ $fn$;
 
 revoke all on function public.create_store_sale(jsonb) from public, anon, authenticated;
 grant execute on function public.create_store_sale(jsonb) to service_role;
+
+-- Registar recebimentos adicionais (prestações) sem ultrapassar o saldo em dívida.
+create or replace function public.record_sale_payment(p_payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_sale public.sales%rowtype;
+  v_amount numeric(14,2) := (p_payload->>'amount')::numeric;
+  v_date timestamptz := coalesce((p_payload->>'movement_date')::timestamptz, now());
+begin
+  if v_amount is null or v_amount <= 0 then
+    raise exception 'O valor recebido deve ser positivo';
+  end if;
+  select * into v_sale from public.sales
+    where id = (p_payload->>'sale_id')::uuid for update;
+  if not found or v_sale.status <> 'concluida' then
+    raise exception 'Venda não encontrada ou não está concluída';
+  end if;
+  if v_sale.amount_paid + v_amount > v_sale.total_amount then
+    raise exception 'O recebimento excede o saldo em dívida de %',
+      v_sale.total_amount - v_sale.amount_paid;
+  end if;
+  update public.sales set amount_paid = amount_paid + v_amount,
+    updated_at = now() where id = v_sale.id;
+  insert into public.cash_movements(sale_id, movement_type, category,
+    amount, payment_method, movement_date, description)
+  values(v_sale.id, 'entrada', 'Recebimento de venda', v_amount,
+    nullif(p_payload->>'payment_method',''), v_date,
+    coalesce(nullif(p_payload->>'description',''), 'Recebimento adicional da venda ' || v_sale.sale_number));
+  return jsonb_build_object('sale_id',v_sale.id,
+    'amount_paid',v_sale.amount_paid+v_amount,
+    'balance_due',v_sale.total_amount-(v_sale.amount_paid+v_amount));
+end;
+$fn$;
+revoke all on function public.record_sale_payment(jsonb) from public, anon, authenticated;
+grant execute on function public.record_sale_payment(jsonb) to service_role;
