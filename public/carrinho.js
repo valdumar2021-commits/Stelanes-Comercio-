@@ -150,13 +150,40 @@ function mostrarConfirmacao(pedido) {
     ${pagamento?.transferencia ? `
       <dl>
         <dt>Banco</dt><dd>${pagamento.transferencia.banco}</dd>
-        <dt>IBAN</dt><dd>${pagamento.transferencia.iban}</dd>
+        <dt>IBAN</dt><dd class="dado-pagamento-copiavel"><span>${pagamento.transferencia.iban}</span><button type="button" class="acao-copiar" data-copiar="${pagamento.transferencia.iban}">Copiar IBAN</button><span class="estado-copia" aria-live="polite"></span></dd>
         <dt>Titular</dt><dd>${pagamento.transferencia.titular}</dd>
         <dt>MB Way</dt><dd>${pagamento.mbway?.numero || ''}</dd>
       </dl>
     ` : ''}
     <a href="${whatsapp}" target="_blank" rel="noopener" class="botao botao-principal botao-bloco">Enviar comprovativo pelo WhatsApp</a>
   `;
+
+  bloco.querySelectorAll('[data-copiar]').forEach((botaoCopiar) => {
+    botaoCopiar.addEventListener('click', async () => {
+      const valor = botaoCopiar.getAttribute('data-copiar') || '';
+      const estado = botaoCopiar.parentElement.querySelector('.estado-copia');
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(valor);
+        } else {
+          const campo = document.createElement('textarea');
+          campo.value = valor;
+          campo.setAttribute('readonly', '');
+          campo.style.position = 'fixed';
+          campo.style.opacity = '0';
+          document.body.appendChild(campo);
+          campo.select();
+          const copiado = document.execCommand('copy');
+          campo.remove();
+          if (!copiado) throw new Error('Cópia indisponível');
+        }
+        botaoCopiar.textContent = 'Copiado ✓';
+        if (estado) estado.textContent = 'IBAN copiado.';
+      } catch {
+        if (estado) estado.textContent = 'Não foi possível copiar. Seleccione o IBAN manualmente.';
+      }
+    });
+  });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
