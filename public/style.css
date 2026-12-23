@@ -1247,3 +1247,13 @@ input::placeholder, textarea::placeholder { color: #899184; }
   .filtros-catalogo { grid-template-columns: 1fr; padding: 12px; }
   .dialogo-produto { padding: 20px; }
 }
+
+
+.imagem-detalhe-produto {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--cor-superficie-alt);
+}
