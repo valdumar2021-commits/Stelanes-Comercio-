@@ -8,13 +8,19 @@ async function pedidoAutenticado(caminho, opcoes = {}) {
   return resposta;
 }
 
-// Chave estável durante tentativas; renova apenas após confirmação de sucesso.
-const chavesOperacao = new WeakMap();
+// Chave persistida por formulário: sobrevive a falhas de rede e recarregamentos.
 function chaveOperacao(form) {
-  if (!chavesOperacao.has(form)) chavesOperacao.set(form, crypto.randomUUID());
-  return chavesOperacao.get(form);
+  const nome = 'stelanes:operacao:' + form.id;
+  let chave = localStorage.getItem(nome);
+  if (!chave) {
+    chave = crypto.randomUUID();
+    localStorage.setItem(nome, chave);
+  }
+  return chave;
 }
-function concluirOperacao(form) { chavesOperacao.delete(form); }
+function concluirOperacao(form) {
+  localStorage.removeItem('stelanes:operacao:' + form.id);
+}
 
 // ---------- Portão de acesso ----------
 
