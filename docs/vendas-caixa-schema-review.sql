@@ -139,9 +139,13 @@ begin
      or jsonb_array_length(p_payload->'items') = 0 then
     raise exception 'A venda deve conter pelo menos um artigo';
   end if;
+  if nullif(p_payload->>'sale_date','') is null
+     or nullif(p_payload->>'received_amount','') is null then
+    raise exception 'Data e valor recebido são obrigatórios';
+  end if;
   v_date := (p_payload->>'sale_date')::timestamptz;
   v_amount := (p_payload->>'received_amount')::numeric;
-  if v_date is null or v_amount is null or v_amount <= 0 then
+  if v_amount <= 0 then
     raise exception 'Data e valor recebido são obrigatórios';
   end if;
 
