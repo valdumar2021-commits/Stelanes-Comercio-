@@ -10,7 +10,7 @@ language plpgsql as $$ begin return new; end; $$;
 create function public.rls_auto_enable() returns event_trigger
 language plpgsql as $$ begin null; end; $$;
 create function public.set_updated_at() returns trigger
-language plpgsql as $ begin new.updated_at = now(); return new; $;
+language plpgsql as $$ begin new.updated_at = now(); return new; $$;
 
 create table public.clients (id uuid primary key default gen_random_uuid());
 create table public.warehouses (id uuid primary key default gen_random_uuid());
