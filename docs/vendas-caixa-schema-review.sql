@@ -67,7 +67,6 @@ grant select, insert, update, delete on public.sales to service_role;
 grant select, insert, update, delete on public.sale_items to service_role;
 grant select, insert, update, delete on public.cash_movements to service_role;
 
-commit;
 
 -- Operações transaccionais iniciais: vendas históricas e movimentos de caixa.
 -- As funções são privadas para a aplicação de servidor; não conceder EXECUTE a anon/authenticated/PUBLIC.
@@ -325,3 +324,6 @@ end;
 $fn$;
 revoke all on function public.record_sale_payment(jsonb) from public, anon, authenticated;
 grant execute on function public.record_sale_payment(jsonb) to service_role;
+
+
+commit;
