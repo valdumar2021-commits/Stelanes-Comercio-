@@ -30,7 +30,7 @@ assert.deepEqual(functions.sort(), [
 ].sort(), 'Conjunto de funções SQL inesperado.');
 assert.equal((sql.match(/\$fn\$/g) || []).length, functions.length * 2, 'Delimitadores PL/pgSQL desequilibrados.');
 assert.equal((sql.match(/\$migration\$/g) || []).length, 2, 'Bloco DO mal delimitado.');
-assert.equal((sql.match(/revoke all on function public\./g) || []).length, functions.length, 'Faltam revogações de EXECUTE.');
+assert.equal((sql.match(/revoke all on function public\./g) || []).length, functions.length + 3, 'Faltam revogações de EXECUTE para RPCs e funções auxiliares.');
 assert.equal((sql.match(/grant execute on function public\./g) || []).length, functions.length, 'Faltam grants para service_role.');
 assert.match(sql, /record_origin <> 'historica' or stock_already_accounted = true/);
 assert.match(sql, /stock_movements[\s\S]*?'sale_out'/);
