@@ -255,6 +255,57 @@ async function tratarAPI(req, res, pathname) {
     });
   }
 
+
+  if (pathname === '/api/vendas/historicas' && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    if (!Array.isArray(body.itens) || !body.itens.length || body.itens.length > 30) {
+      return enviarJSON(res, 400, {erro:'Indique pelo menos um artigo'});
+    }
+    const itens = body.itens.map(i => ({
+      name:String(i.nome || '').trim(),
+      quantity:Number(i.quantidade),
+      unit_price:Number(i.preco)
+    }));
+    if (itens.some(i => !i.name || !Number.isFinite(i.quantity) || i.quantity <= 0 ||
+      !Number.isFinite(i.unit_price) || i.unit_price < 0)) {
+      return enviarJSON(res, 400, {erro:'Artigo, quantidade ou preço inválido'});
+    }
+    const data = String(body.data || '');
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(data)) return enviarJSON(res, 400, {erro:'Data inválida'});
+    const result = await supabase('rpc/create_historical_sale', {
+      method:'POST',
+      body:JSON.stringify({p_payload:{
+        sale_date:data+'T12:00:00+01:00',
+        received_amount:Number(body.valorRecebido),
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        notes:String(body.notas || '').trim() || 'Venda histórica; stock já reflectido no saldo físico',
+        items:itens
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
+  if (pathname === '/api/caixa' && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const valor = Number(body.valor);
+    const categoria = String(body.categoria || '').trim();
+    if (!categoria || !Number.isFinite(valor) || valor <= 0) {
+      return enviarJSON(res, 400, {erro:'Categoria e valor positivo são obrigatórios'});
+    }
+    const result = await supabase('rpc/create_cash_movement', {
+      method:'POST',
+      body:JSON.stringify({p_payload:{
+        movement_type:'saida', category:categoria, amount:valor,
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        movement_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
+        description:String(body.descricao || '').trim() || null
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
   if (pathname === '/api/vendas' && req.method === 'GET') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const vendas = await supabase('sales?select=id,sale_number,sale_date,status,record_origin,stock_already_accounted,total_amount,notes,sale_items(product_name_snapshot,quantity,unit_price,line_total)&order=sale_date.desc');
