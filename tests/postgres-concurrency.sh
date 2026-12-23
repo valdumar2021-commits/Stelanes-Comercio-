@@ -35,21 +35,23 @@ select
   (select count(distinct s.id)
    from public.sales s
    join public.sale_items si on si.sale_id=s.id
-   where si.product_id='33333333-3333-4333-8333-333333333333'),
+   where si.product_id='33333333-3333-4333-8333-333333333333') = 1
+  and
   (select count(*) from public.stock_movements
    where product_id='33333333-3333-4333-8333-333333333333'
-     and movement_type='sale_out'),
+     and movement_type='sale_out') = 1
+  and
   (select coalesce(sum(case
      when movement_type in ('purchase_in','adjustment_in','return_in') then quantity
      when movement_type in ('sale_out','adjustment_out') then -quantity
      else 0 end),0)
    from public.stock_movements
    where product_id='33333333-3333-4333-8333-333333333333'
-     and warehouse_id='9857dded-fe82-469c-b52b-b872c864cdc6')
+     and warehouse_id='9857dded-fe82-469c-b52b-b872c864cdc6') = 0
 ")"
 
-if [[ "$result" != "1|1|0" ]]; then
-  echo "Resultado concorrente inesperado: $result (esperado 1|1|0)"
+if [[ "$result" != "t" ]]; then
+  echo "Resultado concorrente inesperado: $result (esperado verdadeiro)"
   exit 1
 fi
 
