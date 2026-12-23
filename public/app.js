@@ -124,8 +124,9 @@ function abrirDetalhesProduto(produto) {
   topo.append(informacao);
   conteudo.append(topo);
 
-  const relacionados = catalogoProdutos
-    .filter(item => item.id !== produto.id && categoriaProduto(item) === categoriaProduto(produto))
+  const categoriaActual = categoriaProduto(produto);
+  const relacionados = categoriaActual === 'Outros produtos' ? [] : catalogoProdutos
+    .filter(item => item.id !== produto.id && categoriaProduto(item) === categoriaActual)
     .slice(0, 3);
   if (relacionados.length) {
     const secao = criarElemento('section', 'detalhe-relacionados');
