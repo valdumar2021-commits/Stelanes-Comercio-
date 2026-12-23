@@ -438,4 +438,104 @@ revoke all on function public.record_sale_payment(jsonb) from public, anon, auth
 grant execute on function public.record_sale_payment(jsonb) to service_role;
 
 
+
+-- Harmoniza a concorrência entre vendas e conclusão de encomendas.
+-- Ambas as operações bloqueiam primeiro os mesmos produtos, por UUID crescente.
+create or replace function public.set_store_order_status(p_order_id uuid, p_status text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype;
+  v_product_id uuid;
+  v_item record;
+  v_stock numeric;
+begin
+  if p_status not in ('pendente','confirmada','concluida','cancelada') then
+    raise exception 'Estado inválido';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Encomenda não encontrada';
+  end if;
+
+  if v_order.status = 'concluida' and p_status <> 'concluida' then
+    raise exception 'Uma encomenda concluída não pode ser reaberta ou cancelada';
+  end if;
+  if v_order.status = 'cancelada' and p_status <> 'cancelada' then
+    raise exception 'Uma encomenda cancelada não pode ser reaberta';
+  end if;
+
+  if p_status = 'concluida' and v_order.status <> 'concluida' then
+    -- Bloqueio determinístico compatível com create_store_sale.
+    for v_product_id in
+      select distinct oi.product_id
+      from public.order_items oi
+      where oi.order_id = v_order.id
+      order by oi.product_id
+    loop
+      perform 1
+      from public.products p
+      where p.id = v_product_id
+      for update;
+      if not found then
+        raise exception 'Produto da encomenda não encontrado: %', v_product_id;
+      end if;
+    end loop;
+
+    for v_item in
+      select oi.product_id, sum(oi.quantity)::numeric(14,3) as quantity
+      from public.order_items oi
+      where oi.order_id = v_order.id
+      group by oi.product_id
+      order by oi.product_id
+    loop
+      select coalesce(sum(
+        case
+          when sm.movement_type in ('purchase_in','adjustment_in','return_in') then sm.quantity
+          when sm.movement_type in ('sale_out','adjustment_out') then -sm.quantity
+          else 0
+        end
+      ),0) into v_stock
+      from public.stock_movements sm
+      where sm.product_id = v_item.product_id
+        and sm.warehouse_id = v_order.warehouse_id;
+
+      if v_stock < v_item.quantity then
+        raise exception 'Stock insuficiente para concluir a encomenda. Produto: %', v_item.product_id;
+      end if;
+
+      insert into public.stock_movements (
+        product_id, warehouse_id, movement_type, quantity, reference, notes
+      ) values (
+        v_item.product_id, v_order.warehouse_id, 'sale_out',
+        v_item.quantity, v_order.order_number,
+        'Saída automática pela conclusão da encomenda ' || v_order.order_number
+      );
+    end loop;
+  end if;
+
+  update public.orders
+  set status = p_status, updated_at = now()
+  where id = v_order.id;
+
+  return jsonb_build_object(
+    'id', v_order.id,
+    'order_number', v_order.order_number,
+    'status', p_status
+  );
+end;
+$fn$;
+
+revoke all on function public.set_store_order_status(uuid,text) from public, anon, authenticated;
+grant execute on function public.set_store_order_status(uuid,text) to service_role;
+
+
 commit;
