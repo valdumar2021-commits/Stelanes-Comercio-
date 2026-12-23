@@ -256,6 +256,50 @@ async function tratarAPI(req, res, pathname) {
   }
 
 
+
+  if (pathname === '/api/vendas' && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    if (!Array.isArray(body.itens) || !body.itens.length || body.itens.length > 30) {
+      return enviarJSON(res, 400, {erro:'A venda deve conter entre 1 e 30 artigos'});
+    }
+    const itens = body.itens.map(i => ({product_id:i.produtoId, quantity:Number(i.quantidade)}));
+    if (itens.some(i => typeof i.product_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(i.product_id) ||
+      !Number.isFinite(i.quantity) || i.quantity <= 0)) {
+      return enviarJSON(res, 400, {erro:'Produto ou quantidade inválida'});
+    }
+    const recebido = Number(body.valorRecebido || 0);
+    if (!Number.isFinite(recebido) || recebido < 0) return enviarJSON(res, 400, {erro:'Valor recebido inválido'});
+    const result = await supabase('rpc/create_store_sale', {
+      method:'POST', body:JSON.stringify({p_payload:{
+        warehouse_id:'9857dded-fe82-469c-b52b-b872c864cdc6',
+        sale_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
+        amount_paid:recebido,
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        notes:String(body.notas || '').trim() || null,
+        items:itens
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
+  const matchRecebimento = pathname.match(/^\\/api\\/vendas\\/([0-9a-f-]{36})\\/recebimentos$/i);
+  if (matchRecebimento && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const valor = Number(body.valor);
+    if (!Number.isFinite(valor) || valor <= 0) return enviarJSON(res, 400, {erro:'Valor recebido inválido'});
+    const result = await supabase('rpc/record_sale_payment', {
+      method:'POST', body:JSON.stringify({p_payload:{
+        sale_id:matchRecebimento[1], amount:valor,
+        payment_method:String(body.meioPagamento || '').trim() || null,
+        movement_date:body.data ? String(body.data)+'T12:00:00+01:00' : null,
+        description:String(body.descricao || '').trim() || null
+      }})
+    });
+    return enviarJSON(res, 201, result);
+  }
+
   if (pathname === '/api/vendas/historicas' && req.method === 'POST') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const body = await lerCorpo(req);
@@ -308,11 +352,11 @@ async function tratarAPI(req, res, pathname) {
 
   if (pathname === '/api/vendas' && req.method === 'GET') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
-    const vendas = await supabase('sales?select=id,sale_number,sale_date,status,record_origin,stock_already_accounted,total_amount,notes,sale_items(product_name_snapshot,quantity,unit_price,line_total)&order=sale_date.desc');
+    const vendas = await supabase('sales?select=id,sale_number,sale_date,status,record_origin,stock_already_accounted,total_amount,amount_paid,notes,sale_items(product_name_snapshot,quantity,unit_price,line_total)&order=sale_date.desc');
     return enviarJSON(res, 200, vendas.map(v => ({
       id:v.id, numero:v.sale_number, data:v.sale_date, estado:v.status,
       origem:v.record_origin, stockContabilizado:v.stock_already_accounted,
-      total:Number(v.total_amount), notas:v.notes || '',
+      total:Number(v.total_amount), recebido:Number(v.amount_paid || 0), saldo:Number(v.total_amount)-Number(v.amount_paid || 0), notas:v.notes || '',
       itens:(v.sale_items || []).map(i => ({nome:i.product_name_snapshot, quantidade:Number(i.quantity), preco:Number(i.unit_price), total:Number(i.line_total)}))
     })));
   }
