@@ -74,6 +74,25 @@
       <h2 style="font-family: var(--fonte-display); margin-top:0;">Vendas</h2>
       <p>Histórico de vendas registadas. As vendas históricas aparecem identificadas e não devem voltar a movimentar o stock.</p>
       <p class="mensagem-estado" id="estado-vendas">A carregar vendas…</p>
+      <h3>Registar venda histórica</h3>
+      <form id="form-venda-historica" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="historica-data">Data da venda</label><input type="date" id="historica-data" required></div>
+          <div class="campo"><label for="historica-meio">Meio de pagamento (opcional)</label><input id="historica-meio" placeholder="Ex.: numerário, transferência"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="historica-produto">Produto</label><input id="historica-produto" required></div>
+          <div class="campo"><label for="historica-quantidade">Quantidade</label><input type="number" id="historica-quantidade" min="0.001" step="0.001" value="1" required></div>
+          <div class="campo"><label for="historica-preco">Preço unitário (Kz)</label><input type="number" id="historica-preco" min="0" step="0.01" required></div>
+        </div>
+        <button type="button" class="acao-linha" id="adicionar-item-historico">Adicionar artigo</button>
+        <ul id="lista-itens-historicos"></ul>
+        <p><strong>Total calculado: <span id="total-historico">0 Kz</span></strong></p>
+        <div class="campo"><label for="historica-recebido">Total efectivamente recebido (Kz)</label><input type="number" id="historica-recebido" min="0.01" step="0.01" required></div>
+        <div class="campo"><label for="historica-notas">Notas (opcional)</label><input id="historica-notas"></div>
+        <button type="submit" class="botao botao-principal">Guardar venda histórica</button>
+        <p class="mensagem-estado" id="mensagem-venda-historica"></p>
+      </form>
       <div class="linha-form">
         <div><strong>Total registado</strong><div id="total-vendas">—</div></div>
         <div><strong>Vendas concluídas</strong><div id="quantidade-vendas">—</div></div>
@@ -90,6 +109,20 @@
       <h2 style="font-family: var(--fonte-display); margin-top:0;">Caixa</h2>
       <p>Movimentos de dinheiro recebidos e pagos, separados das quantidades de stock.</p>
       <p class="mensagem-estado" id="estado-caixa">A carregar movimentos…</p>
+      <h3>Registar despesa</h3>
+      <form id="form-despesa" class="formulario">
+        <div class="linha-form">
+          <div class="campo"><label for="despesa-data">Data</label><input type="date" id="despesa-data"></div>
+          <div class="campo"><label for="despesa-categoria">Categoria</label><input id="despesa-categoria" placeholder="Ex.: transporte, embalagem" required></div>
+          <div class="campo"><label for="despesa-valor">Valor (Kz)</label><input type="number" id="despesa-valor" min="0.01" step="0.01" required></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="despesa-meio">Meio de pagamento (opcional)</label><input id="despesa-meio"></div>
+          <div class="campo"><label for="despesa-descricao">Descrição (opcional)</label><input id="despesa-descricao"></div>
+        </div>
+        <button type="submit" class="botao botao-principal">Registar despesa</button>
+        <p class="mensagem-estado" id="mensagem-despesa"></p>
+      </form>
       <div class="linha-form">
         <div><strong>Total de entradas</strong><div id="total-entradas">—</div></div>
         <div><strong>Total de saídas</strong><div id="total-saidas">—</div></div>
@@ -143,6 +176,6 @@
 </main>
 
 <script src="/app.js"></script>
-<script src="/admin.js?v=20261223-1"></script>
+<script src="/admin.js?v=20261223-2"></script>
 </body>
 </html>
