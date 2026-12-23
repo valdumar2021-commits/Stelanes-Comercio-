@@ -1144,7 +1144,7 @@ input::placeholder, textarea::placeholder { color: #899184; }
 }
 .filtros-catalogo {
   display: grid;
-  grid-template-columns: minmax(220px, 1.6fr) minmax(160px, 1fr) minmax(170px, 1fr);
+  grid-template-columns: minmax(200px, 1.5fr) repeat(3, minmax(150px, 1fr));
   gap: 12px;
   align-items: end;
   margin: 0 0 12px;
