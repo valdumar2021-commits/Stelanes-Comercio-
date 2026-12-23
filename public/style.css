@@ -626,3 +626,74 @@ button, input, textarea { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- Ajustes do painel em telemóveis ---------- */
+@media (max-width: 700px) {
+  .pagina-admin {
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 14px 56px;
+    overflow-x: hidden;
+  }
+
+  .abas {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 14px;
+    padding: 0 2px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .aba-botao {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin: 0;
+    padding: 12px 5px;
+    font-size: 0.9rem;
+  }
+
+  .tabela {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .tabela th, .tabela td {
+    padding: 11px 10px;
+    min-width: 92px;
+    vertical-align: top;
+  }
+
+  .tabela td:first-child,
+  .tabela th:first-child {
+    min-width: 150px;
+  }
+
+  .tabela td:nth-child(2),
+  .tabela th:nth-child(2) {
+    min-width: 130px;
+  }
+
+  .tabela td:last-child,
+  .tabela th:last-child {
+    min-width: 112px;
+  }
+
+  .tabela td .acao-linha {
+    display: block;
+    width: 100%;
+    margin: 0 0 6px;
+    white-space: normal;
+  }
+
+  .cartao-admin {
+    padding: 16px;
+  }
+}
+
