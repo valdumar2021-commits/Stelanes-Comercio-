@@ -71,11 +71,14 @@ function abrirDetalhesProduto(produto) {
     dialogo.className = 'dialogo-produto';
     dialogo.innerHTML = '<button type="button" class="fechar-dialogo" aria-label="Fechar detalhes">×</button><div class="conteudo-dialogo"></div>';
     dialogo.querySelector('.fechar-dialogo').addEventListener('click', () => dialogo.close());
-    dialogo.addEventListener('click', (evento) => { if (evento.target === dialogo) dialogo.close(); });
+    dialogo.addEventListener('click', evento => { if (evento.target === dialogo) dialogo.close(); });
     document.body.append(dialogo);
   }
+
   const conteudo = dialogo.querySelector('.conteudo-dialogo');
   conteudo.replaceChildren();
+
+  const topo = criarElemento('div', 'detalhe-topo');
   const caminhoImagem = String(produto.imagem || '').trim();
   if (caminhoImagem.startsWith('/product-images/')) {
     const imagem = document.createElement('img');
@@ -85,19 +88,62 @@ function abrirDetalhesProduto(produto) {
     imagem.decoding = 'async';
     imagem.className = 'imagem-detalhe-produto';
     imagem.onerror = () => imagem.remove();
-    conteudo.append(imagem);
+    topo.append(imagem);
+  } else {
+    topo.append(criarElemento('div', 'imagem-detalhe-produto imagem-indisponivel', 'Fotografia em actualização'));
   }
-  const categoria = criarElemento('span', 'etiqueta-estado', categoriaProduto(produto));
-  const nome = criarElemento('h2', '', produto.nome || 'Produto');
+
+  const informacao = criarElemento('div', 'detalhe-informacao');
+  const tipo = estadoProduto(produto);
+  const categoria = criarElemento('span', 'etiqueta-estado', tipo === 'stock' ? 'Disponível em stock' : 'Por encomenda');
+  const nome = criarElemento('h2', 'detalhe-nome', produto.nome || 'Produto');
   const descricaoOriginal = String(produto.descricao || '').trim();
   const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
-  const descricaoDetalhe = estadoProduto(produto) === 'stock' && descricaoContraditoria
+  const descricaoDetalhe = tipo === 'stock' && descricaoContraditoria
     ? 'Disponível para compra imediata.'
     : (descricaoOriginal || 'Consulte a nossa equipa para mais informações sobre este produto.');
   const descricao = criarElemento('p', 'descricao-completa', descricaoDetalhe);
   const preco = criarElemento('strong', 'preco preco-dialogo', formatarKz(Number(produto.preco) || 0));
-  const estado = criarElemento('p', 'estado-dialogo', estadoProduto(produto) === 'stock' ? 'Disponível em stock' : 'Por encomenda — disponibilidade e prazo a confirmar.');
-  conteudo.append(categoria, nome, descricao, preco, estado);
+  const disponibilidade = criarElemento('div', 'detalhe-disponibilidade');
+  disponibilidade.append(criarElemento('strong', 'detalhe-disponibilidade-titulo', tipo === 'stock' ? 'Pronto para compra' : 'Disponibilidade sob confirmação'));
+  disponibilidade.append(criarElemento('p', '', tipo === 'stock'
+    ? 'Produto registado como disponível em stock. Pode adicioná-lo ao carrinho.'
+    : 'Produto por encomenda. A nossa equipa confirmará a disponibilidade e o prazo antes de finalizar o pedido.'));
+  informacao.append(categoria, nome, criarElemento('span', 'categoria-produto', categoriaProduto(produto)), descricao, preco, disponibilidade);
+
+  const acoes = criarElemento('div', 'detalhe-acoes');
+  const comprar = criarElemento('button', 'botao botao-principal botao-bloco', tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda');
+  comprar.type = 'button';
+  comprar.addEventListener('click', () => {
+    adicionarAoCarrinho(produto.id, 1);
+    comprar.textContent = tipo === 'stock' ? 'Adicionado ao carrinho ✓' : 'Pedido adicionado ✓';
+    comprar.disabled = true;
+  });
+  acoes.append(comprar);
+  informacao.append(acoes);
+  topo.append(informacao);
+  conteudo.append(topo);
+
+  const relacionados = catalogoProdutos
+    .filter(item => item.id !== produto.id && categoriaProduto(item) === categoriaProduto(produto))
+    .slice(0, 3);
+  if (relacionados.length) {
+    const secao = criarElemento('section', 'detalhe-relacionados');
+    secao.append(criarElemento('h3', '', 'Também pode interessar'));
+    const lista = criarElemento('div', 'detalhe-relacionados-lista');
+    relacionados.forEach(item => {
+      const botao = criarElemento('button', 'produto-relacionado');
+      botao.type = 'button';
+      const titulo = criarElemento('strong', '', item.nome || 'Produto');
+      const valor = criarElemento('span', '', formatarKz(Number(item.preco) || 0));
+      botao.append(titulo, valor);
+      botao.addEventListener('click', () => abrirDetalhesProduto(item));
+      lista.append(botao);
+    });
+    secao.append(lista);
+    conteudo.append(secao);
+  }
+
   if (typeof dialogo.showModal === 'function') dialogo.showModal();
   else dialogo.setAttribute('open', '');
 }
