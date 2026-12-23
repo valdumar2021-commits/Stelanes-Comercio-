@@ -255,6 +255,27 @@ async function tratarAPI(req, res, pathname) {
     });
   }
 
+  if (pathname === '/api/vendas' && req.method === 'GET') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const vendas = await supabase('sales?select=id,sale_number,sale_date,status,record_origin,stock_already_accounted,total_amount,notes,sale_items(product_name_snapshot,quantity,unit_price,line_total)&order=sale_date.desc');
+    return enviarJSON(res, 200, vendas.map(v => ({
+      id:v.id, numero:v.sale_number, data:v.sale_date, estado:v.status,
+      origem:v.record_origin, stockContabilizado:v.stock_already_accounted,
+      total:Number(v.total_amount), notas:v.notes || '',
+      itens:(v.sale_items || []).map(i => ({nome:i.product_name_snapshot, quantidade:Number(i.quantity), preco:Number(i.unit_price), total:Number(i.line_total)}))
+    })));
+  }
+
+  if (pathname === '/api/caixa' && req.method === 'GET') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const movimentos = await supabase('cash_movements?select=id,movement_type,category,amount,payment_method,movement_date,description,is_historical,sale_id&order=movement_date.desc');
+    return enviarJSON(res, 200, movimentos.map(m => ({
+      id:m.id, tipo:m.movement_type, categoria:m.category, valor:Number(m.amount),
+      metodo:m.payment_method || '', data:m.movement_date, descricao:m.description || '',
+      historico:m.is_historical, vendaId:m.sale_id
+    })));
+  }
+
   if (pathname === '/api/pedidos' && req.method === 'GET') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const orders = await supabase('orders?select=id,order_number,customer_name,customer_phone,delivery_address,status,total_amount,created_at,order_items(product_name_snapshot,quantity,unit_price)&order=created_at.desc');
