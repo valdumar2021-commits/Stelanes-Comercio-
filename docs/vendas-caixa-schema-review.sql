@@ -336,7 +336,7 @@ begin
     '-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
   insert into public.sales(sale_number, client_id, warehouse_id, sale_date, status,
     record_origin, stock_already_accounted, total_amount, amount_paid, notes)
-  values(v_number, v_client, v_warehouse, v_date, 'concluida', 'normal', true,
+  values(v_number, v_client, v_warehouse, v_date, 'concluida', 'normal', false,
     v_total, v_paid, nullif(p_payload->>'notes',''))
   returning id into v_sale_id;
 
@@ -536,6 +536,16 @@ $fn$;
 
 revoke all on function public.set_store_order_status(uuid,text) from public, anon, authenticated;
 grant execute on function public.set_store_order_status(uuid,text) to service_role;
+
+
+
+-- Endurecimento de funções preexistentes, após confirmar os seus corpos e dependências.
+-- current_app_role continua executável por authenticated porque as políticas RLS o utilizam.
+revoke execute on function public.current_app_role() from public, anon;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+alter function public.set_updated_at() set search_path = pg_catalog, public, pg_temp;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
 
 
 commit;
