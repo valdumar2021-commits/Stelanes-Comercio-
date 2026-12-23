@@ -25,7 +25,8 @@ assert.deepEqual(functions.sort(), [
   'create_cash_movement',
   'create_historical_sale',
   'create_store_sale',
-  'record_sale_payment'
+  'record_sale_payment',
+  'set_store_order_status'
 ].sort(), 'Conjunto de funções SQL inesperado.');
 assert.equal((sql.match(/\$fn\$/g) || []).length, functions.length * 2, 'Delimitadores PL/pgSQL desequilibrados.');
 assert.equal((sql.match(/\$migration\$/g) || []).length, 2, 'Bloco DO mal delimitado.');
