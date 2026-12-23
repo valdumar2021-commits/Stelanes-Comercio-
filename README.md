@@ -1,4 +1,4 @@
-# Stelanes-Empório — API + Loja Web
+# Stelanes-Comércio — API + Loja Web
 
 Loja online completa: API (backend) + site instalável como app (PWA), pronta a publicar.
 Não precisa de `npm install` — usa apenas o Node.js já incluído.
