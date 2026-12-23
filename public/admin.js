@@ -8,15 +8,23 @@ async function pedidoAutenticado(caminho, opcoes = {}) {
   return resposta;
 }
 
-// Chave persistida por formulário: sobrevive a falhas de rede e recarregamentos.
-function chaveOperacao(form) {
+// Chave e impressão do pedido persistidas para repetir apenas o mesmo conteúdo.
+function chaveOperacao(form, payload) {
   const nome = 'stelanes:operacao:' + form.id;
-  let chave = localStorage.getItem(nome);
-  if (!chave) {
-    chave = crypto.randomUUID();
-    localStorage.setItem(nome, chave);
+  const impressao = JSON.stringify(payload);
+  const guardado = localStorage.getItem(nome);
+  let registo = null;
+  if (guardado) {
+    try { registo = JSON.parse(guardado); } catch { registo = { chave: guardado }; }
   }
-  return chave;
+  // Mantém chaves antigas na primeira tentativa de recuperação; depois compara o conteúdo.
+  if (!registo || !registo.chave || (registo.impressao && registo.impressao !== impressao)) {
+    registo = { chave: crypto.randomUUID(), impressao };
+  } else if (!registo.impressao) {
+    registo.impressao = impressao;
+  }
+  localStorage.setItem(nome, JSON.stringify(registo));
+  return registo.chave;
 }
 function concluirOperacao(form) {
   localStorage.removeItem('stelanes:operacao:' + form.id);
@@ -311,10 +319,13 @@ document.getElementById('form-venda-historica').addEventListener('submit',async 
   if(Math.round(total*100)!==Math.round(recebido*100)){msg.textContent='O valor recebido deve corresponder ao total dos artigos.';return;}
   msg.textContent='A guardar…';
   try{
-    const r=await pedidoAutenticado('/api/vendas/historicas',{method:'POST',body:JSON.stringify({
+    const payloadHistorico = {
       data:document.getElementById('historica-data').value,
       meioPagamento:document.getElementById('historica-meio').value,
-      valorRecebido:recebido,notas:document.getElementById('historica-notas').value,itens:itensHistoricos,request_key:chaveOperacao(evento.target)
+      valorRecebido:recebido,notas:document.getElementById('historica-notas').value,itens:itensHistoricos
+    };
+    const r=await pedidoAutenticado('/api/vendas/historicas',{method:'POST',body:JSON.stringify({
+      ...payloadHistorico,request_key:chaveOperacao(evento.target,payloadHistorico)
     })});
     const result=await r.json();if(!r.ok)throw new Error(result.erro || 'Não foi possível guardar.');
     concluirOperacao(evento.target);
@@ -327,12 +338,15 @@ document.getElementById('form-despesa').addEventListener('submit',async evento=>
   evento.preventDefault();
   const msg=document.getElementById('mensagem-despesa');msg.textContent='A guardar…';
   try{
-    const r=await pedidoAutenticado('/api/caixa',{method:'POST',body:JSON.stringify({
+    const payloadDespesa = {
       data:document.getElementById('despesa-data').value,
       categoria:document.getElementById('despesa-categoria').value,
       valor:Number(document.getElementById('despesa-valor').value),
       meioPagamento:document.getElementById('despesa-meio').value,
-      descricao:document.getElementById('despesa-descricao').value,request_key:chaveOperacao(evento.target)
+      descricao:document.getElementById('despesa-descricao').value
+    };
+    const r=await pedidoAutenticado('/api/caixa',{method:'POST',body:JSON.stringify({
+      ...payloadDespesa,request_key:chaveOperacao(evento.target,payloadDespesa)
     })});
     const result=await r.json();if(!r.ok)throw new Error(result.erro || 'Não foi possível registar.');
     concluirOperacao(evento.target);
@@ -376,11 +390,14 @@ document.getElementById('form-venda-normal').addEventListener('submit',async e=>
   if(!itensVenda.length){msg.textContent='Adicione pelo menos um artigo.';return;}
   msg.textContent='A validar stock e a registar…';
   try{
-    const r=await pedidoAutenticado('/api/vendas',{method:'POST',body:JSON.stringify({
+    const payloadVenda = {
       data:document.getElementById('venda-data').value,
       meioPagamento:document.getElementById('venda-meio').value,
       valorRecebido:Number(document.getElementById('venda-recebido').value || 0),
-      notas:document.getElementById('venda-notas').value,itens:itensVenda,request_key:chaveOperacao(e.target)
+      notas:document.getElementById('venda-notas').value,itens:itensVenda
+    };
+    const r=await pedidoAutenticado('/api/vendas',{method:'POST',body:JSON.stringify({
+      ...payloadVenda,request_key:chaveOperacao(e.target,payloadVenda)
     })});
     const data=await r.json();if(!r.ok)throw new Error(data.erro || 'Não foi possível registar venda.');
     concluirOperacao(e.target);
@@ -393,9 +410,14 @@ document.getElementById('form-recebimento').addEventListener('submit',async e=>{
   e.preventDefault();const msg=document.getElementById('mensagem-recebimento');msg.textContent='A registar…';
   try{
     const id=document.getElementById('recebimento-venda').value.trim();
-    const r=await pedidoAutenticado('/api/vendas/'+encodeURIComponent(id)+'/recebimentos',{method:'POST',body:JSON.stringify({
+    const payloadRecebimento = {
+      sale_id:id,
       valor:Number(document.getElementById('recebimento-valor').value),
-      meioPagamento:document.getElementById('recebimento-meio').value,request_key:chaveOperacao(e.target)
+      meioPagamento:document.getElementById('recebimento-meio').value
+    };
+    const r=await pedidoAutenticado('/api/vendas/'+encodeURIComponent(id)+'/recebimentos',{method:'POST',body:JSON.stringify({
+      valor:payloadRecebimento.valor,meioPagamento:payloadRecebimento.meioPagamento,
+      request_key:chaveOperacao(e.target,payloadRecebimento)
     })});
     const data=await r.json();if(!r.ok)throw new Error(data.erro || 'Não foi possível registar recebimento.');
     concluirOperacao(e.target);
