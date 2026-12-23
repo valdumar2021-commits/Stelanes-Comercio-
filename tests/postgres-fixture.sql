@@ -49,6 +49,4 @@ create table public.stock_movements (
 create function public.set_store_order_status(p_order_id uuid, p_status text)
 returns jsonb
 language sql
-as $$
-  select jsonb_build_object('id', p_order_id, 'status', p_status);
-$$;
+as 'select jsonb_build_object(''id'', p_order_id, ''status'', p_status)';
