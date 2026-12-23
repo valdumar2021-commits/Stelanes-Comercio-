@@ -4,7 +4,7 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 create function public.current_app_role() returns text
-language sql stable as $$ select 'operator'::text; $$;
+language sql stable as 'select ''operator''::text';
 create function public.handle_new_user() returns trigger
 language plpgsql as $$ begin return new; end; $$;
 create function public.rls_auto_enable() returns event_trigger
