@@ -1257,3 +1257,24 @@ input::placeholder, textarea::placeholder { color: #899184; }
   border-radius: 14px;
   background: var(--cor-superficie-alt);
 }
+
+
+/* STELANES | Ajuste final de grelha para ecrãs móveis e modo desktop do navegador */
+@media (max-width: 1000px) {
+  .grupo-catalogo .grelha-produtos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .grupo-catalogo .grelha-produtos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .grupo-catalogo .cartao-produto {
+    width: 100%;
+  }
+  .grupo-catalogo .cartao-produto-imagem {
+    aspect-ratio: 16 / 10;
+  }
+}
