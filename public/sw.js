@@ -1,8 +1,8 @@
-const CACHE = 'stelanes-emporio-v17';
+const CACHE = 'stelanes-emporio-v18';
 const FICHEIROS_BASE = [
   '/',
-  '/style.css?v=stelanes-categorias-20261224-2',
-  '/app.js?v=stelanes-categorias-20261224-2',
+  '/style.css?v=stelanes-fichas-20261224-3',
+  '/app.js?v=stelanes-fichas-20261224-3',
   '/manifest.json',
   '/logo.jpg',
   '/capa.jpg',
