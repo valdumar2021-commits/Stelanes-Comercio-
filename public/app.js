@@ -78,7 +78,12 @@ function abrirDetalhesProduto(produto) {
   conteudo.replaceChildren();
   const categoria = criarElemento('span', 'etiqueta-estado', categoriaProduto(produto));
   const nome = criarElemento('h2', '', produto.nome || 'Produto');
-  const descricao = criarElemento('p', 'descricao-completa', produto.descricao || 'Consulte a nossa equipa para mais informações sobre este produto.');
+  const descricaoOriginal = String(produto.descricao || '').trim();
+  const descricaoContraditoria = /dispon[ií]vel\\s+mediante\\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
+  const descricaoDetalhe = estadoProduto(produto) === 'stock' && descricaoContraditoria
+    ? 'Disponível para compra imediata.'
+    : (descricaoOriginal || 'Consulte a nossa equipa para mais informações sobre este produto.');
+  const descricao = criarElemento('p', 'descricao-completa', descricaoDetalhe);
   const preco = criarElemento('strong', 'preco preco-dialogo', formatarKz(Number(produto.preco) || 0));
   const estado = criarElemento('p', 'estado-dialogo', estadoProduto(produto) === 'stock' ? 'Disponível em stock' : 'Por encomenda — disponibilidade e prazo a confirmar.');
   conteudo.append(categoria, nome, descricao, preco, estado);
@@ -110,11 +115,16 @@ function criarCartaoProduto(produto) {
     cartao.append(criarElemento('div', 'cartao-produto-imagem imagem-indisponivel', 'Fotografia em actualização'));
   }
   const corpo = criarElemento('div', 'cartao-produto-corpo');
+  const descricaoOriginal = String(produto.descricao || '').trim();
+  const descricaoContraditoria = /dispon[ií]vel\\s+mediante\\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
+  const descricaoCartao = tipo === 'stock' && descricaoContraditoria
+    ? 'Disponível para compra imediata.'
+    : (descricaoOriginal || 'Consulte a nossa equipa para mais informações.');
   corpo.append(
     criarElemento('span', 'etiqueta-estado', tipo === 'stock' ? 'Disponível em stock' : 'Por encomenda'),
     criarElemento('span', 'categoria-produto', categoriaProduto(produto)),
     criarElemento('h3', '', produto.nome || 'Produto'),
-    criarElemento('p', 'descricao-cartao', produto.descricao || 'Consulte a nossa equipa para mais informações.'),
+    criarElemento('p', 'descricao-cartao', descricaoCartao),
     criarElemento('strong', 'preco', formatarKz(Number(produto.preco) || 0))
   );
   const acoes = criarElemento('div', 'acoes-cartao');
