@@ -76,6 +76,17 @@ function abrirDetalhesProduto(produto) {
   }
   const conteudo = dialogo.querySelector('.conteudo-dialogo');
   conteudo.replaceChildren();
+  const caminhoImagem = String(produto.imagem || '').trim();
+  if (caminhoImagem.startsWith('/product-images/')) {
+    const imagem = document.createElement('img');
+    imagem.src = caminhoImagem;
+    imagem.alt = produto.nome || 'Fotografia do produto';
+    imagem.loading = 'lazy';
+    imagem.decoding = 'async';
+    imagem.className = 'imagem-detalhe-produto';
+    imagem.onerror = () => imagem.remove();
+    conteudo.append(imagem);
+  }
   const categoria = criarElemento('span', 'etiqueta-estado', categoriaProduto(produto));
   const nome = criarElemento('h2', '', produto.nome || 'Produto');
   const descricaoOriginal = String(produto.descricao || '').trim();
