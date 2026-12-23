@@ -172,4 +172,57 @@ begin
 end;
 $negative$;
 
+
+-- Testa a conclusão de encomenda e os privilégios da função.
+insert into public.orders(id,order_number,warehouse_id,status)
+values ('22222222-2222-4222-8222-222222222222','ST-ORDER-TESTE',
+        '9857dded-fe82-469c-b52b-b872c864cdc6','pendente');
+insert into public.order_items(order_id,product_id,quantity)
+values ('22222222-2222-4222-8222-222222222222',
+        '11111111-1111-4111-8111-111111111111',1);
+
+do $order_test$
+declare
+  v_result jsonb;
+  v_count integer;
+  v_stock numeric;
+begin
+  v_result := public.set_store_order_status(
+    '22222222-2222-4222-8222-222222222222','concluida'
+  );
+  if v_result->>'status' <> 'concluida' then
+    raise exception 'Encomenda não foi concluída';
+  end if;
+
+  select count(*) into v_count
+  from public.stock_movements
+  where reference='ST-ORDER-TESTE' and movement_type='sale_out';
+  if v_count <> 1 then
+    raise exception 'A conclusão não gerou exactamente uma saída de stock';
+  end if;
+
+  select coalesce(sum(case
+    when movement_type in ('purchase_in','adjustment_in','return_in') then quantity
+    when movement_type in ('sale_out','adjustment_out') then -quantity
+    else 0 end),0)
+  into v_stock
+  from public.stock_movements
+  where product_id='11111111-1111-4111-8111-111111111111'
+    and warehouse_id='9857dded-fe82-469c-b52b-b872c864cdc6';
+  if v_stock <> 7 then
+    raise exception 'Saldo incorrecto depois da conclusão: %',v_stock;
+  end if;
+
+  if has_function_privilege('anon','public.set_store_order_status(uuid,text)','EXECUTE') then
+    raise exception 'anon não deve executar set_store_order_status';
+  end if;
+  if has_function_privilege('authenticated','public.set_store_order_status(uuid,text)','EXECUTE') then
+    raise exception 'authenticated não deve executar set_store_order_status';
+  end if;
+  if not has_function_privilege('service_role','public.set_store_order_status(uuid,text)','EXECUTE') then
+    raise exception 'service_role deve executar set_store_order_status';
+  end if;
+end;
+$order_test$;
+
 select 'POSTGRES INTEGRATION TESTS: OK' as resultado;
