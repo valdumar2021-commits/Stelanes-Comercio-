@@ -42,122 +42,153 @@ async function carregarDadosLoja() {
   }
 }
 
-// ---------- Catálogo ----------
-function criarGrupo(titulo, descricao, produtos, tipo) {
-  const secao = document.createElement('section');
-  secao.className = 'grupo-catalogo';
-  const cabecalho = document.createElement('div');
-  cabecalho.className = 'seccao-titulo';
-  const h = document.createElement('h3');
-  h.textContent = titulo;
-  const p = document.createElement('p');
-  p.textContent = descricao;
-  cabecalho.append(h);
-  secao.append(cabecalho, p);
-
-  const grelha = document.createElement('div');
-  grelha.className = 'grelha-produtos';
-  produtos.forEach((produto) => {
-    const cartao = document.createElement('article');
-    cartao.className = 'cartao-produto';
-    const caminhoImagem = String(produto.imagem || '').trim();
-    if (caminhoImagem && caminhoImagem.startsWith('/product-images/')) {
-      const molduraImagem = document.createElement('div');
-      molduraImagem.className = 'cartao-produto-imagem';
-      const imagem = document.createElement('img');
-      imagem.src = caminhoImagem;
-      imagem.alt = produto.nome || 'Fotografia do produto';
-      imagem.loading = 'lazy';
-      imagem.decoding = 'async';
-      imagem.onerror = () => { molduraImagem.remove(); };
-      molduraImagem.append(imagem);
-      cartao.append(molduraImagem);
-    }
-    const corpo = document.createElement('div');
-    corpo.className = 'cartao-produto-corpo';
-    const estado = document.createElement('span');
-    estado.className = 'etiqueta-estado';
-    estado.textContent = tipo === 'stock' ? 'Disponível em stock' : 'Por encomenda';
-    const nome = document.createElement('h3');
-    nome.textContent = produto.nome;
-    const detalhe = document.createElement('p');
-    let descricao = String(produto.descricao || '').trim();
-    // Remove apenas a repetição literal do nome no início da descrição.
-    const nomeProduto = String(produto.nome || '').trim();
-    if (nomeProduto && descricao.toLocaleLowerCase('pt-PT').startsWith(nomeProduto.toLocaleLowerCase('pt-PT'))) {
-      descricao = descricao.slice(nomeProduto.length).replace(/^[.!:,;\\s-]+/, '').trim();
-    }
-    const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o/i.test(descricao);
-    detalhe.textContent = tipo === 'stock' && descricaoContraditoria
-      ? 'Disponível para compra imediata.'
-      : descricao;
-    const preco = document.createElement('span');
-    preco.className = 'preco';
-    preco.textContent = formatarKz(produto.preco);
-    corpo.append(estado, nome, detalhe, preco);
-
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = 'botao botao-principal botao-bloco';
-    botao.textContent = tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda';
-    botao.addEventListener('click', () => {
-      adicionarAoCarrinho(produto.id, 1);
-      const textoOriginal = tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda';
-      botao.textContent = 'Adicionado ✓';
-      botao.disabled = true;
-      window.setTimeout(() => {
-        botao.textContent = textoOriginal;
-        botao.disabled = false;
-      }, 1200);
-    });
-    corpo.append(botao);
-    cartao.append(corpo);
-    grelha.append(cartao);
-  });
-  secao.append(grelha);
-  return secao;
+// ---------- Classificação de navegação (não altera os dados comerciais) ----------
+function categoriaProduto(produto) {
+  const texto = `${produto.nome || ''} ${produto.descricao || ''}`.toLocaleLowerCase('pt-PT');
+  if (/perfume|fragr[aâ]ncia|eau de/.test(texto)) return 'Perfumes';
+  if (/champ[oô]|xamp[uú]|shampoo|condicionador|cabelo|capilar/.test(texto)) return 'Cuidados capilares';
+  if (/rosto|facial|acne|s[eé]rum|hidratante|protetor solar|[aá]cido salic[ií]lico/.test(texto)) return 'Cuidados faciais';
+  if (/corporal|corpo|creme|[oó]leo|p[eé]s|sabonete/.test(texto)) return 'Cuidados corporais';
+  if (/pasta de dentes|escova de dentes|higiene oral/.test(texto)) return 'Higiene oral';
+  return 'Outros produtos';
+}
+function estadoProduto(produto) {
+  return produto.disponibilidade === 'em_angola' && Number(produto.estoque) > 0 ? 'stock' : 'encomenda';
+}
+function criarElemento(tag, classe, texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto !== undefined) el.textContent = texto;
+  return el;
 }
 
+// ---------- Janela de detalhes ----------
+function abrirDetalhesProduto(produto) {
+  let dialogo = document.getElementById('detalhes-produto');
+  if (!dialogo) {
+    dialogo = document.createElement('dialog');
+    dialogo.id = 'detalhes-produto';
+    dialogo.className = 'dialogo-produto';
+    dialogo.innerHTML = '<button type="button" class="fechar-dialogo" aria-label="Fechar detalhes">×</button><div class="conteudo-dialogo"></div>';
+    dialogo.querySelector('.fechar-dialogo').addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('click', (evento) => { if (evento.target === dialogo) dialogo.close(); });
+    document.body.append(dialogo);
+  }
+  const conteudo = dialogo.querySelector('.conteudo-dialogo');
+  conteudo.replaceChildren();
+  const categoria = criarElemento('span', 'etiqueta-estado', categoriaProduto(produto));
+  const nome = criarElemento('h2', '', produto.nome || 'Produto');
+  const descricao = criarElemento('p', 'descricao-completa', produto.descricao || 'Consulte a nossa equipa para mais informações sobre este produto.');
+  const preco = criarElemento('strong', 'preco preco-dialogo', formatarKz(Number(produto.preco) || 0));
+  const estado = criarElemento('p', 'estado-dialogo', estadoProduto(produto) === 'stock' ? 'Disponível em stock' : 'Por encomenda — disponibilidade e prazo a confirmar.');
+  conteudo.append(categoria, nome, descricao, preco, estado);
+  if (typeof dialogo.showModal === 'function') dialogo.showModal();
+  else dialogo.setAttribute('open', '');
+}
+
+// ---------- Catálogo, pesquisa e filtros ----------
+let catalogoProdutos = [];
+function criarCartaoProduto(produto) {
+  const tipo = estadoProduto(produto);
+  const cartao = criarElemento('article', 'cartao-produto');
+  const caminhoImagem = String(produto.imagem || '').trim();
+  if (caminhoImagem.startsWith('/product-images/')) {
+    const moldura = criarElemento('div', 'cartao-produto-imagem');
+    const imagem = document.createElement('img');
+    imagem.src = caminhoImagem;
+    imagem.alt = produto.nome || 'Fotografia do produto';
+    imagem.loading = 'lazy';
+    imagem.decoding = 'async';
+    imagem.onerror = () => {
+      moldura.classList.add('imagem-indisponivel');
+      imagem.remove();
+      moldura.textContent = 'Fotografia indisponível';
+    };
+    moldura.append(imagem);
+    cartao.append(moldura);
+  } else {
+    cartao.append(criarElemento('div', 'cartao-produto-imagem imagem-indisponivel', 'Fotografia em actualização'));
+  }
+  const corpo = criarElemento('div', 'cartao-produto-corpo');
+  corpo.append(
+    criarElemento('span', 'etiqueta-estado', tipo === 'stock' ? 'Disponível em stock' : 'Por encomenda'),
+    criarElemento('span', 'categoria-produto', categoriaProduto(produto)),
+    criarElemento('h3', '', produto.nome || 'Produto'),
+    criarElemento('p', 'descricao-cartao', produto.descricao || 'Consulte a nossa equipa para mais informações.'),
+    criarElemento('strong', 'preco', formatarKz(Number(produto.preco) || 0))
+  );
+  const acoes = criarElemento('div', 'acoes-cartao');
+  const detalhes = criarElemento('button', 'botao botao-secundario botao-bloco', 'Ver detalhes');
+  detalhes.type = 'button';
+  detalhes.addEventListener('click', () => abrirDetalhesProduto(produto));
+  const adicionar = criarElemento('button', 'botao botao-principal botao-bloco', tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda');
+  adicionar.type = 'button';
+  adicionar.addEventListener('click', () => {
+    adicionarAoCarrinho(produto.id, 1);
+    const original = tipo === 'stock' ? 'Adicionar ao carrinho' : 'Solicitar encomenda';
+    adicionar.textContent = 'Adicionado ✓';
+    adicionar.disabled = true;
+    window.setTimeout(() => { adicionar.textContent = original; adicionar.disabled = false; }, 1200);
+  });
+  acoes.append(detalhes, adicionar);
+  corpo.append(acoes);
+  cartao.append(corpo);
+  return cartao;
+}
+function preencherCategorias(produtos) {
+  const select = document.getElementById('filtro-categoria');
+  if (!select) return;
+  const actual = select.value;
+  const categorias = [...new Set(produtos.map(categoriaProduto))].sort((a,b) => a.localeCompare(b, 'pt-PT'));
+  select.replaceChildren(new Option('Todas as categorias', 'todas'));
+  categorias.forEach(categoria => select.add(new Option(categoria, categoria)));
+  select.value = categorias.includes(actual) ? actual : 'todas';
+}
+function renderizarCatalogo() {
+  const grelha = document.getElementById('grelha-produtos');
+  if (!grelha) return;
+  const termo = (document.getElementById('pesquisa-produtos')?.value || '').trim().toLocaleLowerCase('pt-PT');
+  const categoria = document.getElementById('filtro-categoria')?.value || 'todas';
+  const disponibilidade = document.getElementById('filtro-disponibilidade')?.value || 'todas';
+  const filtrados = catalogoProdutos.filter(produto => {
+    const texto = `${produto.nome || ''} ${produto.descricao || ''} ${produto.sku || ''}`.toLocaleLowerCase('pt-PT');
+    return (!termo || texto.includes(termo)) &&
+      (categoria === 'todas' || categoriaProduto(produto) === categoria) &&
+      (disponibilidade === 'todas' || estadoProduto(produto) === disponibilidade);
+  });
+  const stock = filtrados.filter(p => estadoProduto(p) === 'stock');
+  const encomenda = filtrados.filter(p => estadoProduto(p) === 'encomenda');
+  grelha.replaceChildren();
+  const contagem = document.getElementById('contagem-produtos');
+  if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
+  const resultado = document.getElementById('resultado-filtros');
+  if (resultado) resultado.textContent = termo || categoria !== 'todas' || disponibilidade !== 'todas' ? `${filtrados.length} resultado(s) encontrado(s)` : 'Explore os produtos disponíveis e por encomenda.';
+  const grupos = [
+    {titulo:'Disponível em stock', descricao:'Produtos disponíveis para compra imediata.', produtos:stock},
+    {titulo:'Por encomenda', descricao:'Solicite estes produtos. A disponibilidade e o prazo serão confirmados pela nossa equipa.', produtos:encomenda}
+  ];
+  grupos.forEach(grupo => {
+    if (!grupo.produtos.length) return;
+    const secao = criarElemento('section', 'grupo-catalogo');
+    const cabecalho = criarElemento('div', 'seccao-titulo');
+    cabecalho.append(criarElemento('h3', '', grupo.titulo));
+    secao.append(cabecalho, criarElemento('p', '', grupo.descricao));
+    const grelhaGrupo = criarElemento('div', 'grelha-produtos');
+    grupo.produtos.forEach(produto => grelhaGrupo.append(criarCartaoProduto(produto)));
+    secao.append(grelhaGrupo);
+    grelha.append(secao);
+  });
+  if (!filtrados.length) grelha.append(criarElemento('p', 'vazio', catalogoProdutos.length ? 'Não encontrámos produtos com estes filtros. Experimente outra pesquisa.' : 'Ainda não existem produtos disponíveis. Volte em breve.'));
+}
 async function carregarCatalogo() {
   const grelha = document.getElementById('grelha-produtos');
   if (!grelha) return;
   try {
-    const resposta = await fetch('/api/produtos');
+    const resposta = await fetch('/api/produtos', {cache:'no-store'});
     if (!resposta.ok) throw new Error('Falha ao carregar produtos');
-    const produtos = await resposta.json();
-    const contagem = document.getElementById('contagem-produtos');
-    if (contagem) contagem.textContent = `${produtos.length} produtos`;
-    grelha.replaceChildren();
-
-    // Só produtos assinalados como estando em Angola e com stock físico
-    // positivo são apresentados como disponíveis para compra imediata.
-    const stock = produtos.filter(p => p.disponibilidade === 'em_angola' && Number(p.estoque) > 0);
-    // Todos os restantes ficam no fluxo de encomenda, incluindo os que
-    // ainda estão em trânsito ou aguardam recepção.
-    const encomenda = produtos.filter(p => !(p.disponibilidade === 'em_angola' && Number(p.estoque) > 0));
-
-    if (stock.length) {
-      grelha.append(criarGrupo(
-        'Disponível em stock',
-        'Produtos disponíveis para adicionar ao carrinho e comprar.',
-        stock,
-        'stock'
-      ));
-    }
-    if (encomenda.length) {
-      grelha.append(criarGrupo(
-        'Por encomenda',
-        'Solicite estes produtos. A disponibilidade e o prazo serão confirmados pela nossa equipa.',
-        encomenda,
-        'encomenda'
-      ));
-    }
-    if (!produtos.length) {
-      const vazio = document.createElement('p');
-      vazio.className = 'vazio';
-      vazio.textContent = 'Ainda sem produtos disponíveis. Volte em breve.';
-      grelha.append(vazio);
-    }
+    catalogoProdutos = await resposta.json();
+    preencherCategorias(catalogoProdutos);
+    renderizarCatalogo();
   } catch (erro) {
     grelha.textContent = 'Não foi possível carregar os produtos. Tente novamente mais tarde.';
     console.error(erro);
@@ -168,9 +199,10 @@ document.addEventListener('DOMContentLoaded', () => {
   atualizarContagemCarrinho();
   carregarDadosLoja();
   carregarCatalogo();
+  document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
+  document.getElementById('filtro-categoria')?.addEventListener('change', renderizarCatalogo);
+  document.getElementById('filtro-disponibilidade')?.addEventListener('change', renderizarCatalogo);
 });
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
