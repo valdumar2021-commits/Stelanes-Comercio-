@@ -43,7 +43,7 @@ for (const field of ['warehouse_id','sale_date','amount_paid','payment_method','
   assert.ok(fServerPayload(field), 'Campo da venda normal ausente no backend: ' + field);
 }
 function fServerPayload(field) {
-  return new RegExp('\\\\b' + field + '\\\\s*:').test(server);
+  return new RegExp('\\b' + field + '\\s*:').test(server);
 }
 for (const field of ['received_amount','sale_date','payment_method','notes','items']) {
   assert.ok(server.includes(field + ':'), 'Campo da venda histórica ausente no backend: ' + field);
