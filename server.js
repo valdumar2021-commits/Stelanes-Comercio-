@@ -272,7 +272,7 @@ async function tratarAPI(req, res, pathname) {
       return enviarJSON(res, 400, {erro:'Artigo, quantidade ou preço inválido'});
     }
     const data = String(body.data || '');
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(data)) return enviarJSON(res, 400, {erro:'Data inválida'});
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return enviarJSON(res, 400, {erro:'Data inválida'});
     const result = await supabase('rpc/create_historical_sale', {
       method:'POST',
       body:JSON.stringify({p_payload:{
