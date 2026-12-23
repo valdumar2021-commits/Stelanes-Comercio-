@@ -36,4 +36,26 @@ assert.match(sql, /stock_movements[\s\S]*?'sale_out'/);
 assert.match(sql, /where product_id = v_item\.product_id and warehouse_id = v_warehouse/);
 assert.match(sql, /for update/i);
 assert.match(sql, /\bcommit;\s*$/);
+
+
+// Contratos entre o backend e os argumentos esperados pelas funções SQL.
+for (const field of ['warehouse_id','sale_date','amount_paid','payment_method','notes','items']) {
+  assert.ok(fServerPayload(field), 'Campo da venda normal ausente no backend: ' + field);
+}
+function fServerPayload(field) {
+  return new RegExp('\\\\b' + field + '\\\\s*:').test(server);
+}
+for (const field of ['received_amount','sale_date','payment_method','notes','items']) {
+  assert.ok(server.includes(field + ':'), 'Campo da venda histórica ausente no backend: ' + field);
+  assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo da venda histórica ausente no SQL: ' + field);
+}
+for (const field of ['sale_id','amount','movement_date','description']) {
+  assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo de recebimento ausente no SQL: ' + field);
+}
+for (const field of ['movement_type','category','amount','payment_method','movement_date','description']) {
+  assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo de caixa ausente no SQL: ' + field);
+}
+assert.match(sql, /security definer/gi);
+assert.doesNotMatch(sql, /grant execute on function public\\.[a-z_]+\\(jsonb\\) to public/i);
+
 console.log('Validação estática STELANES Vendas/Caixa: OK');
