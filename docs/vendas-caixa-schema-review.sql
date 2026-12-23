@@ -16,6 +16,7 @@ create table if not exists public.sales (
     check (record_origin in ('normal', 'historica')),
   stock_already_accounted boolean not null default false,
   total_amount numeric(14,2) not null check (total_amount >= 0),
+  amount_paid numeric(14,2) not null default 0 check (amount_paid >= 0 and amount_paid <= total_amount),
   notes text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -76,7 +77,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $fn$
 declare
   v_sale_id uuid;
   v_number text;
@@ -113,8 +114,8 @@ begin
 
   v_number := 'ST-HIST-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   insert into public.sales(sale_number, sale_date, status, record_origin,
-    stock_already_accounted, total_amount, notes)
-  values(v_number, v_date, 'concluida', 'historica', true, v_total,
+    stock_already_accounted, total_amount, amount_paid, notes)
+  values(v_number, v_date, 'concluida', 'historica', true, v_total, v_total,
     coalesce(p_payload->>'notes','Venda histórica; stock já reflectido no saldo físico'))
   returning id into v_sale_id;
 
@@ -136,14 +137,14 @@ begin
   return jsonb_build_object('id',v_sale_id,'sale_number',v_number,'total',v_total,
     'stock_already_accounted',true);
 end;
-$;
+$fn$;
 
 create or replace function public.create_cash_movement(p_payload jsonb)
 returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $fn$
 declare
   v_row public.cash_movements;
 begin
@@ -165,7 +166,7 @@ begin
   return jsonb_build_object('id',v_row.id,'movement_type',v_row.movement_type,
     'amount',v_row.amount,'movement_date',v_row.movement_date);
 end;
-$;
+$fn$;
 
 revoke all on function public.create_historical_sale(jsonb) from public, anon, authenticated;
 revoke all on function public.create_cash_movement(jsonb) from public, anon, authenticated;
@@ -179,3 +180,109 @@ grant execute on function public.create_cash_movement(jsonb) to service_role;
 -- 3) caixa: cada pagamento recebido é uma entrada; cada despesa é uma saída.
 -- 4) pagamentos em prestações: vários cash_movements podem ligar à mesma venda.
 -- 5) não apagar vendas com movimentos de caixa; corrigir por estorno auditável.
+
+
+-- Registo normal: cria venda, baixa stock e regista o valor recebido na mesma transacção.
+-- A chamada é feita apenas pelo servidor com service_role.
+create or replace function public.create_store_sale(p_payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_sale_id uuid;
+  v_number text;
+  v_item record;
+  v_product public.products%rowtype;
+  v_stock numeric(14,3);
+  v_total numeric(14,2) := 0;
+  v_paid numeric(14,2);
+  v_date timestamptz := coalesce((p_payload->>'sale_date')::timestamptz, now());
+  v_warehouse uuid := (p_payload->>'warehouse_id')::uuid;
+  v_client uuid := nullif(p_payload->>'client_id','')::uuid;
+begin
+  if v_warehouse is null then raise exception 'Armazém é obrigatório'; end if;
+  if jsonb_typeof(p_payload->'items') <> 'array'
+     or jsonb_array_length(p_payload->'items') = 0 then
+    raise exception 'A venda deve conter pelo menos um artigo';
+  end if;
+
+  -- Bloqueia os produtos por ordem determinística para evitar corridas de stock.
+  for v_item in
+    select (value->>'product_id')::uuid as product_id,
+           sum((value->>'quantity')::numeric)::numeric(14,3) as quantity
+    from jsonb_array_elements(p_payload->'items')
+    group by (value->>'product_id')::uuid
+    order by (value->>'product_id')::uuid
+  loop
+    if v_item.product_id is null or v_item.quantity <= 0 then
+      raise exception 'Produto ou quantidade inválida';
+    end if;
+    select * into v_product from public.products
+      where id = v_item.product_id and is_active = true for update;
+    if not found then raise exception 'Produto não encontrado ou inactivo'; end if;
+
+    select coalesce(sum(case
+      when movement_type in ('purchase_in','adjustment_in','return_in') then quantity
+      when movement_type in ('sale_out','adjustment_out') then -quantity
+      else 0 end),0)
+    into v_stock
+    from public.stock_movements
+    where product_id = v_item.product_id and warehouse_id = v_warehouse;
+
+    if v_stock < v_item.quantity then
+      raise exception 'Stock insuficiente para %. Disponível: %, solicitado: %',
+        v_product.name, v_stock, v_item.quantity;
+    end if;
+    v_total := v_total + round(v_item.quantity * v_product.sale_price, 2);
+  end loop;
+
+  v_paid := coalesce((p_payload->>'amount_paid')::numeric, 0);
+  if v_paid < 0 or v_paid > v_total then
+    raise exception 'Valor recebido inválido; não pode exceder o total da venda';
+  end if;
+
+  v_number := 'ST-VEN-' || to_char(clock_timestamp(),'YYYYMMDD-HH24MISS') ||
+    '-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
+  insert into public.sales(sale_number, client_id, sale_date, status,
+    record_origin, stock_already_accounted, total_amount, amount_paid, notes)
+  values(v_number, v_client, v_date, 'concluida', 'normal', true,
+    v_total, v_paid, nullif(p_payload->>'notes',''))
+  returning id into v_sale_id;
+
+  for v_item in
+    select (value->>'product_id')::uuid as product_id,
+           sum((value->>'quantity')::numeric)::numeric(14,3) as quantity
+    from jsonb_array_elements(p_payload->'items')
+    group by (value->>'product_id')::uuid
+    order by (value->>'product_id')::uuid
+  loop
+    select * into v_product from public.products where id = v_item.product_id;
+    insert into public.sale_items(sale_id, product_id, product_name_snapshot,
+      sku_snapshot, quantity, unit_price, line_total)
+    values(v_sale_id, v_product.id, v_product.name, v_product.sku,
+      v_item.quantity, v_product.sale_price,
+      round(v_item.quantity * v_product.sale_price,2));
+
+    insert into public.stock_movements(product_id, warehouse_id, movement_type,
+      quantity, reference, notes)
+    values(v_product.id, v_warehouse, 'sale_out', v_item.quantity, v_number,
+      'Saída automática por venda registada no STELANES INVOICE');
+  end loop;
+
+  if v_paid > 0 then
+    insert into public.cash_movements(sale_id, movement_type, category, amount,
+      payment_method, movement_date, description)
+    values(v_sale_id, 'entrada', 'Recebimento de venda', v_paid,
+      nullif(p_payload->>'payment_method',''), v_date,
+      'Recebimento inicial da venda ' || v_number);
+  end if;
+
+  return jsonb_build_object('id',v_sale_id,'sale_number',v_number,
+    'total',v_total,'amount_paid',v_paid,'balance_due',v_total-v_paid);
+end;
+$fn$;
+
+revoke all on function public.create_store_sale(jsonb) from public, anon, authenticated;
+grant execute on function public.create_store_sale(jsonb) to service_role;
