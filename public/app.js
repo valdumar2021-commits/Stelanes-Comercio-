@@ -68,8 +68,17 @@ function criarGrupo(titulo, descricao, produtos, tipo) {
     const nome = document.createElement('h3');
     nome.textContent = produto.nome;
     const detalhe = document.createElement('p');
-    const descricao = String(produto.descricao || '').trim();
+    let descricao = String(produto.descricao || '').trim();
+    // Remove apenas a repetição literal do nome no início da descrição.
+    const nomeEscapado = String(produto.nome || '').replace(/[.*+?^${}()|[\]\\]/g, '\\    const descricao = String(produto.descricao || '').trim();
     const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o/i.test(descricao);
+    detalhe.textContent = tipo === 'stock' && descricaoContraditoria
+      ? 'Disponível para compra imediata.'
+      : descricao;');
+    if (nomeEscapado) {
+      descricao = descricao.replace(new RegExp('^' + nomeEscapado + '[.!:,;\\s-]+', 'i'), '').trim();
+    }
+    const descricaoContraditoria = /dispon[ií]vel\\s+mediante\\s+encomenda|aguarda rece[pç][aã]o/i.test(descricao);
     detalhe.textContent = tipo === 'stock' && descricaoContraditoria
       ? 'Disponível para compra imediata.'
       : descricao;
