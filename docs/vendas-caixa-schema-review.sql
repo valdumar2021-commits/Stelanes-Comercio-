@@ -8,6 +8,7 @@ create table if not exists public.sales (
   id uuid primary key default gen_random_uuid(),
   sale_number text not null unique,
   client_id uuid null references public.clients(id) on delete set null,
+  warehouse_id uuid null references public.warehouses(id) on delete restrict,
   source_order_id uuid null references public.orders(id) on delete set null,
   sale_date timestamptz not null default now(),
   status text not null default 'concluida'
@@ -27,6 +28,8 @@ create table if not exists public.sales (
 -- Compatibilidade com eventual versão anterior da tabela de vendas.
 alter table public.sales
   add column if not exists amount_paid numeric(14,2) not null default 0;
+alter table public.sales
+  add column if not exists warehouse_id uuid null references public.warehouses(id) on delete restrict;
 do $migration$
 begin
   if not exists (
@@ -261,9 +264,9 @@ begin
 
   v_number := 'ST-VEN-' || to_char(clock_timestamp(),'YYYYMMDD-HH24MISS') ||
     '-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
-  insert into public.sales(sale_number, client_id, sale_date, status,
+  insert into public.sales(sale_number, client_id, warehouse_id, sale_date, status,
     record_origin, stock_already_accounted, total_amount, amount_paid, notes)
-  values(v_number, v_client, v_date, 'concluida', 'normal', true,
+  values(v_number, v_client, v_warehouse, v_date, 'concluida', 'normal', true,
     v_total, v_paid, nullif(p_payload->>'notes',''))
   returning id into v_sale_id;
 
