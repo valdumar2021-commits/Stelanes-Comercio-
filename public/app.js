@@ -305,8 +305,17 @@ function renderizarCatalogo() {
       (categoria === 'todas' || categoriaProduto(produto) === categoria) &&
       (disponibilidade === 'todas' || estadoProduto(produto) === disponibilidade);
   });
-  const stock = filtrados.filter(p => estadoProduto(p) === 'stock');
-  const encomenda = filtrados.filter(p => estadoProduto(p) === 'encomenda');
+  const ordenacao = document.getElementById('ordenar-produtos')?.value || 'padrao';
+  const ordenados = [...filtrados];
+  if (ordenacao === 'nome-asc') {
+    ordenados.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT'));
+  } else if (ordenacao === 'preco-asc') {
+    ordenados.sort((a, b) => Number(a.preco || 0) - Number(b.preco || 0));
+  } else if (ordenacao === 'preco-desc') {
+    ordenados.sort((a, b) => Number(b.preco || 0) - Number(a.preco || 0));
+  }
+  const stock = ordenados.filter(p => estadoProduto(p) === 'stock');
+  const encomenda = ordenados.filter(p => estadoProduto(p) === 'encomenda');
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
   if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
@@ -353,6 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
   document.getElementById('filtro-categoria')?.addEventListener('change', renderizarCatalogo);
   document.getElementById('filtro-disponibilidade')?.addEventListener('change', renderizarCatalogo);
+  document.getElementById('ordenar-produtos')?.addEventListener('change', renderizarCatalogo);
 });
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
