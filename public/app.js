@@ -165,6 +165,31 @@ function preencherCategorias(produtos) {
   categorias.forEach(categoria => select.add(new Option(categoria, categoria)));
   select.value = categorias.includes(actual) ? actual : 'todas';
 }
+function renderizarAtalhosCategorias(produtos) {
+  const lista = document.getElementById('atalhos-categorias');
+  if (!lista) return;
+  const actual = document.getElementById('filtro-categoria')?.value || 'todas';
+  const categorias = [...new Set(produtos.map(categoriaProduto))]
+    .sort((a,b) => a.localeCompare(b, 'pt-PT'));
+  lista.replaceChildren();
+
+  const opcoes = [{valor:'todas', texto:'Todas'}, ...categorias.map(c => ({valor:c, texto:c}))];
+  opcoes.forEach(opcao => {
+    const botao = criarElemento('button', 'atalho-categoria', opcao.texto);
+    botao.type = 'button';
+    botao.classList.toggle('is-active', opcao.valor === actual);
+    botao.setAttribute('aria-pressed', String(opcao.valor === actual));
+    botao.addEventListener('click', () => {
+      const select = document.getElementById('filtro-categoria');
+      if (select) select.value = opcao.valor;
+      renderizarCatalogo();
+      renderizarAtalhosCategorias(catalogoProdutos);
+      document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    lista.append(botao);
+  });
+}
+
 function iniciarCarrosselDestaques() {
   const carrossel = document.getElementById('carousel-destaques');
   if (!carrossel) return;
@@ -272,6 +297,7 @@ async function carregarCatalogo() {
     if (!resposta.ok) throw new Error('Falha ao carregar produtos');
     catalogoProdutos = await resposta.json();
     preencherCategorias(catalogoProdutos);
+    renderizarAtalhosCategorias(catalogoProdutos);
     renderizarCatalogo();
   } catch (erro) {
     grelha.textContent = 'Não foi possível carregar os produtos. Tente novamente mais tarde.';
