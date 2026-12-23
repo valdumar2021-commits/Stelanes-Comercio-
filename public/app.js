@@ -79,7 +79,7 @@ function abrirDetalhesProduto(produto) {
   const categoria = criarElemento('span', 'etiqueta-estado', categoriaProduto(produto));
   const nome = criarElemento('h2', '', produto.nome || 'Produto');
   const descricaoOriginal = String(produto.descricao || '').trim();
-  const descricaoContraditoria = /dispon[ií]vel\\s+mediante\\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
+  const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
   const descricaoDetalhe = estadoProduto(produto) === 'stock' && descricaoContraditoria
     ? 'Disponível para compra imediata.'
     : (descricaoOriginal || 'Consulte a nossa equipa para mais informações sobre este produto.');
@@ -116,7 +116,7 @@ function criarCartaoProduto(produto) {
   }
   const corpo = criarElemento('div', 'cartao-produto-corpo');
   const descricaoOriginal = String(produto.descricao || '').trim();
-  const descricaoContraditoria = /dispon[ií]vel\\s+mediante\\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
+  const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
   const descricaoCartao = tipo === 'stock' && descricaoContraditoria
     ? 'Disponível para compra imediata.'
     : (descricaoOriginal || 'Consulte a nossa equipa para mais informações.');
