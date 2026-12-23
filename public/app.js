@@ -87,7 +87,7 @@ function criarGrupo(titulo, descricao, produtos, tipo) {
     if (nomeProduto && descricao.toLocaleLowerCase('pt-PT').startsWith(nomeProduto.toLocaleLowerCase('pt-PT'))) {
       descricao = descricao.slice(nomeProduto.length).replace(/^[.!:,;\\s-]+/, '').trim();
     }
-    const descricaoContraditoria = /dispon[ií]vel\\s+mediante\\s+encomenda|aguarda rece[pç][aã]o/i.test(descricao);
+    const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o/i.test(descricao);
     detalhe.textContent = tipo === 'stock' && descricaoContraditoria
       ? 'Disponível para compra imediata.'
       : descricao;
