@@ -1131,3 +1131,119 @@ input::placeholder, textarea::placeholder { color: #899184; }
   .grupo-catalogo .cartao-produto-corpo { padding: 15px; gap: 9px; }
   .grupo-catalogo .etiqueta-estado { padding: 6px 11px; }
 }
+
+
+/* STELANES | Navegação comercial inspirada em catálogos de beleza */
+.catalogo-eyebrow {
+  margin: 0 0 5px;
+  color: var(--cor-accent);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.filtros-catalogo {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.6fr) minmax(160px, 1fr) minmax(170px, 1fr);
+  gap: 12px;
+  align-items: end;
+  margin: 0 0 12px;
+  padding: 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+}
+.pesquisa-catalogo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--cor-accent);
+  font-size: 1.35rem;
+}
+.pesquisa-catalogo input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: .9rem;
+}
+.pesquisa-catalogo input:focus-visible { outline: 0; }
+.filtro-campo { display: grid; gap: 5px; }
+.filtro-campo span {
+  color: var(--cor-texto-suave);
+  font-size: .73rem;
+  font-weight: 650;
+}
+.filtro-campo select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  font: inherit;
+  font-size: .85rem;
+}
+.resultado-filtros {
+  min-height: 20px;
+  margin: 0 2px 18px;
+  color: var(--cor-texto-suave);
+  font-size: .8rem;
+}
+.categoria-produto {
+  color: var(--cor-texto-suave);
+  font-size: .74rem;
+  font-weight: 600;
+}
+.descricao-cartao {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.acoes-cartao { display: grid; gap: 8px; margin-top: 5px; }
+.acoes-cartao .botao { padding: 10px 12px; font-size: .84rem; }
+.imagem-indisponivel {
+  color: var(--cor-texto-suave);
+  font-size: .78rem;
+  letter-spacing: .02em;
+}
+.dialogo-produto {
+  width: min(92vw, 520px);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 28px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 20px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 24px 80px rgba(20, 28, 20, .22);
+}
+.dialogo-produto::backdrop { background: rgba(24, 31, 24, .58); backdrop-filter: blur(3px); }
+.fechar-dialogo {
+  float: right;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 50%;
+  background: var(--cor-superficie-alt);
+  color: var(--cor-texto);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.conteudo-dialogo { display: grid; gap: 14px; padding-top: 12px; }
+.conteudo-dialogo h2 { margin: 0; font-family: var(--fonte-display); font-size: 1.5rem; }
+.descricao-completa, .estado-dialogo { margin: 0; color: var(--cor-texto-suave); line-height: 1.7; }
+.preco-dialogo { font-size: 1.3rem; }
+@media (max-width: 700px) {
+  .filtros-catalogo { grid-template-columns: 1fr; padding: 12px; }
+  .dialogo-produto { padding: 20px; }
+}
