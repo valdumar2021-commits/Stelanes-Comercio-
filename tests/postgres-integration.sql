@@ -75,6 +75,19 @@ begin
   if v1 <> v2 then raise exception 'Despesa repetida não devolveu resposta original'; end if;
   if (select count(*) from public.cash_movements where movement_type='saida') <> 1 then raise exception 'Despesa duplicada criada'; end if;
 
+  -- Uma data histórica ausente deve ser rejeitada com erro de validação.
+  begin
+    perform public.create_historical_sale(jsonb_build_object(
+      'request_key','13131313-1313-4313-8313-131313131313',
+      'received_amount',1000,'payment_method','dinheiro',
+      'items',jsonb_build_array(jsonb_build_object('name','Teste','quantity',1,'unit_price',1000))
+    ));
+    raise exception 'Venda histórica sem data foi aceite';
+  exception when others then
+    if sqlerrm = 'Venda histórica sem data foi aceite' then raise; end if;
+    if sqlerrm <> 'Data e valor recebido são obrigatórios' then raise; end if;
+  end;
+
   -- Venda histórica: não pode alterar stock; repetição não cria outra venda.
   select count(*) into v_before from public.stock_movements where movement_type='sale_out';
   v1 := public.create_historical_sale(jsonb_build_object(
