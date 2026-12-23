@@ -38,3 +38,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stelanes_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/postgres-integration.sql
+      - name: Testar vendas concorrentes e última unidade de stock
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stelanes_test
+        run: bash tests/postgres-concurrency.sh
