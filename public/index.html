@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stelanes Comércio, Lda</title>
-<meta name="description" content="Descubra produtos para cuidados da pele e cabelo, perfumes, electrónica, artigos para casa e muito mais. STELANES — Qualidade que chega até si.">
+<meta name="description" content="Cuidados de beleza, cosméticos, cabelo, corpo, perfumes e produtos selecionados. STELANES — Qualidade que chega até si.">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#F5F3EA">
 <link rel="icon" href="/icons/icon-192.png">
@@ -28,9 +28,9 @@
 
 <section class="hero container">
   <div>
-    <p class="hero-eyebrow">Descubra um novo jeito de comprar.</p>
-    <h1>A sua próxima grande compra começa aqui</h1>
-    <p>Os melhores produtos, cuidadosamente selecionados para si. Qualidade, confiança e conveniência, tudo numa única loja.</p>
+    <p class="hero-eyebrow">Beleza, cuidado e confiança</p>
+    <h1>Cuide de si. Valorize a sua beleza.</h1>
+    <p>Explore cosméticos e produtos selecionados para os cuidados da pele, cabelo e corpo, além de perfumes e outras escolhas para o seu dia a dia.</p>
     <p class="hero-slogan">Qualidade que chega até si</p>
     <div class="hero-acoes">
       <a href="#catalogo" class="botao botao-principal">Ver produtos</a>
@@ -44,9 +44,15 @@
 
 <section class="seccao container" id="catalogo">
   <div class="seccao-titulo">
-    <h2>Catálogo</h2>
+    <div><p class="catalogo-eyebrow">Escolhas para os seus cuidados</p><h2>Explore o catálogo</h2></div>
     <span id="contagem-produtos"></span>
   </div>
+  <div class="filtros-catalogo" aria-label="Pesquisar e filtrar produtos">
+    <label class="pesquisa-catalogo"><span aria-hidden="true">⌕</span><input id="pesquisa-produtos" type="search" placeholder="Pesquisar produtos..." autocomplete="off" aria-label="Pesquisar produtos"></label>
+    <label class="filtro-campo"><span>Categoria</span><select id="filtro-categoria"><option value="todas">Todas as categorias</option></select></label>
+    <label class="filtro-campo"><span>Disponibilidade</span><select id="filtro-disponibilidade"><option value="todas">Todas</option><option value="stock">Disponível em stock</option><option value="encomenda">Por encomenda</option></select></label>
+  </div>
+  <p class="resultado-filtros" id="resultado-filtros" aria-live="polite"></p>
   <div class="grelha-produtos" id="grelha-produtos">
     <p class="vazio">A carregar produtos…</p>
   </div>
@@ -82,6 +88,6 @@
   <a id="rodape-whatsapp" href="#" target="_blank" rel="noopener">Fale connosco no WhatsApp</a>
 </footer>
 
-<script src="/app.js?v=imagens-catalogo-20261223-3"></script>
+<script src="/app.js?v=cosmeticos-catalogo-20261223-1"></script>
 </body>
 </html>
