@@ -171,32 +171,47 @@ async function carregarPedidosAdmin() {
   }
 
   pedidos.forEach((pedido) => {
-      const linha = document.createElement('tr');
-      const itensTexto = (pedido.itens || []).map((i) => `${i.quantidade}× ${i.nome}`).join(', ');
-      const proximo = PROXIMO_ESTADO[pedido.status];
-
-      linha.innerHTML = `
-        <td>#${pedido.numero || pedido.id}</td>
-        <td>${pedido.cliente?.nome || 'Cliente'}<br><span style="color:var(--cor-texto-suave); font-size:0.78rem;">${pedido.cliente?.telefone || ''}</span></td>
-        <td>${itensTexto}</td>
-        <td>${formatarKz(pedido.total)}</td>
-        <td><span class="etiqueta-estado etiqueta-${pedido.status}">${pedido.status}</span></td>
-        <td>
-          ${proximo ? `<button class="acao-linha" data-acao="avancar">${proximo.rotulo}</button>` : ''}
-          ${pedido.status !== 'cancelada' && pedido.status !== 'concluida' ? `<button class="acao-linha" data-acao="cancelar">Cancelar</button>` : ''}
-        </td>
-      `;
-
-      if (proximo) {
-        linha.querySelector('[data-acao="avancar"]').addEventListener('click', () => atualizarEstadoPedido(pedido.id, proximo.destino));
-      }
-      const botaoCancelar = linha.querySelector('[data-acao="cancelar"]');
-      if (botaoCancelar) {
-        botaoCancelar.addEventListener('click', () => atualizarEstadoPedido(pedido.id, 'cancelada'));
-      }
-
-      corpo.appendChild(linha);
-    });
+    const linha = document.createElement('tr');
+    const numero = document.createElement('td');
+    numero.textContent = '#' + (pedido.numero || pedido.id);
+    const cliente = document.createElement('td');
+    const nomeCliente = document.createElement('div');
+    nomeCliente.textContent = pedido.cliente?.nome || 'Cliente';
+    const telefoneCliente = document.createElement('div');
+    telefoneCliente.textContent = pedido.cliente?.telefone || '';
+    telefoneCliente.style.color = 'var(--cor-texto-suave)';
+    telefoneCliente.style.fontSize = '0.78rem';
+    cliente.append(nomeCliente, telefoneCliente);
+    const produtos = document.createElement('td');
+    produtos.textContent = (pedido.itens || []).map((i) => String(i.quantidade) + '× ' + String(i.nome || '')).join(', ');
+    const total = document.createElement('td');
+    total.textContent = formatarKz(pedido.total);
+    const estado = document.createElement('td');
+    const etiqueta = document.createElement('span');
+    etiqueta.className = 'etiqueta-estado etiqueta-' + pedido.status;
+    etiqueta.textContent = pedido.status;
+    estado.appendChild(etiqueta);
+    const acoes = document.createElement('td');
+    const proximo = PROXIMO_ESTADO[pedido.status];
+    if (proximo) {
+      const avancar = document.createElement('button');
+      avancar.type = 'button';
+      avancar.className = 'acao-linha';
+      avancar.textContent = proximo.rotulo;
+      avancar.addEventListener('click', () => atualizarEstadoPedido(pedido.id, proximo.destino));
+      acoes.appendChild(avancar);
+    }
+    if (pedido.status !== 'cancelada' && pedido.status !== 'concluida') {
+      const cancelar = document.createElement('button');
+      cancelar.type = 'button';
+      cancelar.className = 'acao-linha';
+      cancelar.textContent = 'Cancelar';
+      cancelar.addEventListener('click', () => atualizarEstadoPedido(pedido.id, 'cancelada'));
+      acoes.appendChild(cancelar);
+    }
+    linha.append(numero, cliente, produtos, total, estado, acoes);
+    corpo.appendChild(linha);
+  });
 }
 
 async function atualizarEstadoPedido(id, novoEstado) {
