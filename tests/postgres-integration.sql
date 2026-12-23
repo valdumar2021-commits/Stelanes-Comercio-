@@ -169,6 +169,13 @@ begin
   if not has_function_privilege('service_role','public.create_store_sale(jsonb)','EXECUTE') then
     raise exception 'service_role deve executar funções do backend';
   end if;
+
+  if has_function_privilege('anon','public.current_app_role()','EXECUTE') then
+    raise exception 'anon não deve executar current_app_role';
+  end if;
+  if not has_function_privilege('authenticated','public.current_app_role()','EXECUTE') then
+    raise exception 'authenticated deve executar current_app_role para políticas RLS';
+  end if;
 end;
 $negative$;
 
