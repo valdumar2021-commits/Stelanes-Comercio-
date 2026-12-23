@@ -1,7 +1,7 @@
-const CACHE = 'stelanes-emporio-v8';
+const CACHE = 'stelanes-emporio-v9';
 const FICHEIROS_BASE = [
   '/',
-  '/style.css?v=botanico-20261223',
+  '/style.css?v=botanico-20261223-2',
   '/app.js',
   '/manifest.json',
   '/logo.jpg',
@@ -29,7 +29,6 @@ self.addEventListener('activate', (evento) => {
 self.addEventListener('fetch', (evento) => {
   const { request } = evento;
 
-  // nunca guardar em cache chamadas à API — precisam de estar sempre atualizadas
   if (request.url.includes('/api/')) {
     evento.respondWith(fetch(request).catch(() => new Response(JSON.stringify({ erro: 'Sem ligação' }), {
       headers: { 'Content-Type': 'application/json' },
@@ -38,7 +37,6 @@ self.addEventListener('fetch', (evento) => {
     return;
   }
 
-  // páginas (HTML): tentar sempre a rede primeiro, para nunca mostrar uma versão desatualizada
   if (request.mode === 'navigate') {
     evento.respondWith(
       fetch(request)
