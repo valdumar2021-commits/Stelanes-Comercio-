@@ -91,7 +91,7 @@ create or replace function public.create_historical_sale(p_payload jsonb)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $fn$
 declare
   v_sale_id uuid;
@@ -158,13 +158,14 @@ create or replace function public.create_cash_movement(p_payload jsonb)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $fn$
 declare
   v_row public.cash_movements;
 begin
-  if p_payload->>'movement_type' not in ('entrada','saida')
+  if coalesce(p_payload->>'movement_type','') not in ('entrada','saida')
      or nullif(trim(p_payload->>'category'),'') is null
+     or nullif(p_payload->>'amount','') is null
      or (p_payload->>'amount')::numeric <= 0 then
     raise exception 'Tipo, categoria e valor positivo são obrigatórios';
   end if;
@@ -203,7 +204,7 @@ create or replace function public.create_store_sale(p_payload jsonb)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $fn$
 declare
   v_sale_id uuid;
@@ -231,7 +232,7 @@ begin
     group by (value->>'product_id')::uuid
     order by (value->>'product_id')::uuid
   loop
-    if v_item.product_id is null or v_item.quantity <= 0 then
+    if v_item.product_id is null or v_item.quantity is null or v_item.quantity <= 0 then
       raise exception 'Produto ou quantidade inválida';
     end if;
     select * into v_product from public.products
@@ -254,7 +255,7 @@ begin
   end loop;
 
   v_paid := coalesce((p_payload->>'amount_paid')::numeric, 0);
-  if v_paid < 0 or v_paid > v_total then
+  if v_paid is null or v_paid < 0 or v_paid > v_total then
     raise exception 'Valor recebido inválido; não pode exceder o total da venda';
   end if;
 
@@ -307,7 +308,7 @@ create or replace function public.record_sale_payment(p_payload jsonb)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $fn$
 declare
   v_sale public.sales%rowtype;
