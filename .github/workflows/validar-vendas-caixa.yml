@@ -1,0 +1,22 @@
+name: Validar painel e SQL
+on:
+  push:
+    branches:
+      - work/catalogo-stock-encomenda-2026-12-22
+  pull_request:
+    branches:
+      - main
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verificar sintaxe do servidor
+        run: node --check server.js
+      - name: Verificar sintaxe do painel
+        run: node --check public/admin.js
+      - name: Validar integrações e estrutura SQL
+        run: node tests/validate-vendas-caixa.js
