@@ -47,6 +47,7 @@ async function entrarNoPainel() {
   document.getElementById('painel-admin').hidden = false;
   await Promise.all([carregarProdutosAdmin(), carregarLojaAdmin()]);
   await carregarPedidosAdmin();
+  await Promise.all([carregarVendasAdmin(), carregarCaixaAdmin()]);
 }
 
 // ---------- Abas ----------
@@ -55,7 +56,7 @@ document.querySelectorAll('.aba-botao').forEach((botao) => {
   botao.addEventListener('click', () => {
     document.querySelectorAll('.aba-botao').forEach((b) => b.classList.remove('ativa'));
     botao.classList.add('ativa');
-    ['produtos', 'pedidos', 'loja'].forEach((nome) => {
+    ['produtos', 'pedidos', 'vendas', 'caixa', 'loja'].forEach((nome) => {
       document.getElementById(`aba-${nome}`).hidden = nome !== botao.dataset.aba;
     });
   });
@@ -173,6 +174,81 @@ async function atualizarEstadoPedido(id, novoEstado) {
     carregarPedidosAdmin();
   } catch {
     alert('Não foi possível atualizar o pedido.');
+  }
+}
+
+
+function formatarData(data) {
+  if (!data) return '—';
+  const d = new Date(data);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('pt-PT');
+}
+
+async function carregarVendasAdmin() {
+  const estado = document.getElementById('estado-vendas');
+  const corpo = document.getElementById('tabela-vendas');
+  try {
+    const resposta = await pedidoAutenticado('/api/vendas', {cache:'no-store'});
+    if (!resposta.ok) throw new Error('Não foi possível carregar as vendas.');
+    const vendas = await resposta.json();
+    corpo.replaceChildren();
+    const concluidas = vendas.filter(v => v.estado === 'concluida');
+    const total = concluidas.reduce((s,v) => s + v.total, 0);
+    document.getElementById('total-vendas').textContent = formatarKz(total);
+    document.getElementById('quantidade-vendas').textContent = String(concluidas.length);
+    if (!vendas.length) {
+      const tr=document.createElement('tr'); const td=document.createElement('td');
+      td.colSpan=5; td.textContent='Ainda não existem vendas registadas.'; tr.appendChild(td); corpo.appendChild(tr);
+    }
+    vendas.forEach(v => {
+      const tr=document.createElement('tr');
+      const cells=[
+        '#'+(v.numero || v.id)+' — '+formatarData(v.data),
+        (v.itens || []).map(i => i.quantidade+'× '+i.nome).join(', '),
+        formatarKz(v.total),
+        v.origem === 'historica' ? 'Histórica' : 'Normal',
+        v.stockContabilizado ? 'Já contabilizado' : 'Movimenta stock'
+      ];
+      cells.forEach(value => { const td=document.createElement('td'); td.textContent=value; tr.appendChild(td); });
+      corpo.appendChild(tr);
+    });
+    estado.textContent='Dados actualizados.';
+    estado.className='mensagem-estado sucesso';
+  } catch(e) {
+    estado.textContent=e.message || 'Não foi possível carregar as vendas.';
+    estado.className='mensagem-estado erro';
+  }
+}
+
+async function carregarCaixaAdmin() {
+  const estado=document.getElementById('estado-caixa');
+  const corpo=document.getElementById('tabela-caixa');
+  try {
+    const resposta=await pedidoAutenticado('/api/caixa', {cache:'no-store'});
+    if (!resposta.ok) throw new Error('Não foi possível carregar o caixa.');
+    const movimentos=await resposta.json();
+    corpo.replaceChildren();
+    const entradas=movimentos.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
+    const saidas=movimentos.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
+    document.getElementById('total-entradas').textContent=formatarKz(entradas);
+    document.getElementById('total-saidas').textContent=formatarKz(saidas);
+    document.getElementById('saldo-caixa').textContent=formatarKz(entradas-saidas);
+    if (!movimentos.length) {
+      const tr=document.createElement('tr'); const td=document.createElement('td');
+      td.colSpan=5; td.textContent='Ainda não existem movimentos de caixa.'; tr.appendChild(td); corpo.appendChild(tr);
+    }
+    movimentos.forEach(m=>{
+      const tr=document.createElement('tr');
+      [formatarData(m.data), (m.tipo==='entrada'?'Entrada':'Saída')+' — '+m.categoria,
+       m.descricao || '—', m.metodo || '—', formatarKz(m.valor)]
+       .forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.appendChild(td);});
+      corpo.appendChild(tr);
+    });
+    estado.textContent='Dados actualizados.';
+    estado.className='mensagem-estado sucesso';
+  } catch(e) {
+    estado.textContent=e.message || 'Não foi possível carregar o caixa.';
+    estado.className='mensagem-estado erro';
   }
 }
 
