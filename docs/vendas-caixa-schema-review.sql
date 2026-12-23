@@ -24,6 +24,22 @@ create table if not exists public.sales (
     check (record_origin <> 'historica' or stock_already_accounted = true)
 );
 
+-- Compatibilidade com eventual versão anterior da tabela de vendas.
+alter table public.sales
+  add column if not exists amount_paid numeric(14,2) not null default 0;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.sales'::regclass
+      and conname = 'sales_amount_paid_bounds'
+  ) then
+    alter table public.sales add constraint sales_amount_paid_bounds
+      check (amount_paid >= 0 and amount_paid <= total_amount);
+  end if;
+end;
+$;
+
 create table if not exists public.sale_items (
   id uuid primary key default gen_random_uuid(),
   sale_id uuid not null references public.sales(id) on delete restrict,
