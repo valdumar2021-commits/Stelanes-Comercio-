@@ -221,10 +221,21 @@ async function tratarAPI(req, res, pathname) {
       const balances = await supabase(`inventory_balances?select=product_id,current_stock&product_id=in.(${ids.join(',')})`);
       for (const row of balances) stocks[row.product_id] = Number(row.current_stock || 0);
     }
+    const imagensPorSku = {
+      'ST-001': '/product-images/hub-usb-dual-port.jpg',
+      'ST-002': '/product-images/pijama-coracoes.jpg',
+      'ST-003': '/product-images/mooyam-gel-acne.jpg',
+      'ST-004': '/product-images/sabonete-xampu-usman.jpg',
+      'ST-005': '/product-images/pasta-dentes-sp6.jpg',
+      'ST-006': '/product-images/creme-oleo-cavalo.jpg',
+      'ST-007': '/product-images/afiador-facas.jpg',
+      'ST-008': '/product-images/escova-sapatos.jpg'
+    };
     return enviarJSON(res, 200, rows.map(p => ({
       id:p.id, sku:p.sku, nome:p.name, descricao:p.description || '',
       preco:Number(p.sale_price), estoque:stocks[p.id] || 0,
-      disponibilidade:p.availability
+      disponibilidade:p.availability,
+      imagem:imagensPorSku[p.sku] || null
     })));
   }
 
