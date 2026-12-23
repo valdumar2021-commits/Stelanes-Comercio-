@@ -56,6 +56,12 @@ for (const field of ['movement_type','category','amount','payment_method','movem
   assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo de caixa ausente no SQL: ' + field);
 }
 assert.match(sql, /security definer/gi);
+assert.match(sql, /create table if not exists public\\.operation_requests/);
+assert.equal((sql.match(/pg_advisory_xact_lock\\(/g) || []).length, 4, 'As quatro operações devem bloquear a chave idempotente.');
+assert.equal((sql.match(/insert into public\\.operation_requests\\(/g) || []).length, 4, 'As quatro operações devem guardar a resposta.');
+assert.equal((server.match(/request_key:exigirChaveOperacao\\(body\\)/g) || []).length, 4, 'O backend deve encaminhar as quatro chaves.');
+assert.match(js, /crypto\\.randomUUID\\(\\)/);
+assert.equal((js.match(/concluirOperacao\\(/g) || []).length, 5, 'Os quatro formulários devem renovar a chave após sucesso.');
 assert.doesNotMatch(sql, /grant execute on function public\\.[a-z_]+\\(jsonb\\) to public/i);
 
 console.log('Validação estática STELANES Vendas/Caixa: OK');
