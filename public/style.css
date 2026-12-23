@@ -904,3 +904,28 @@ button, input, textarea { font-family: inherit; }
     justify-content: center;
   }
 }
+
+
+/* Copiar dados bancários no checkout */
+.dado-pagamento-copiavel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.acao-copiar {
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.acao-copiar:hover { border-color: var(--cor-accent); }
+.estado-copia {
+  color: var(--cor-accent);
+  font-size: .78rem;
+}
