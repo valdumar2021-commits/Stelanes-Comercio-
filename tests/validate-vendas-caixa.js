@@ -64,7 +64,8 @@ assert.equal(sql.split('pg_advisory_xact_lock(').length - 1, 4, 'As quatro opera
 assert.equal(sql.split('insert into public.operation_requests(').length - 1, 4, 'As quatro operações devem guardar a resposta.');
 assert.equal(server.split('request_key:exigirChaveOperacao(body)').length - 1, 4, 'O backend deve encaminhar as quatro chaves.');
 assert.ok(js.includes('crypto.randomUUID()'), 'O painel deve gerar chaves únicas.');
-assert.ok(js.includes('registo.impressao !== impressao'), 'A chave deve mudar quando os dados do formulário mudam.');
+assert.ok(js.includes('registo.impressao !== impressao'), 'A chave deve detectar dados alterados.');
+assert.ok(js.includes('window.confirm('), 'A renovação de chave após uma tentativa incerta exige confirmação explícita.');
 assert.equal(js.split('concluirOperacao(').length - 1, 5, 'Os quatro formulários devem renovar a chave após sucesso.');
 
 console.log('Validação estática STELANES Vendas/Caixa: OK');
