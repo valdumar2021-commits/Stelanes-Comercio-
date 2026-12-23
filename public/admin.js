@@ -8,6 +8,14 @@ async function pedidoAutenticado(caminho, opcoes = {}) {
   return resposta;
 }
 
+// Chave estável durante tentativas; renova apenas após confirmação de sucesso.
+const chavesOperacao = new WeakMap();
+function chaveOperacao(form) {
+  if (!chavesOperacao.has(form)) chavesOperacao.set(form, crypto.randomUUID());
+  return chavesOperacao.get(form);
+}
+function concluirOperacao(form) { chavesOperacao.delete(form); }
+
 // ---------- Portão de acesso ----------
 
 async function validarSessao() {
@@ -300,9 +308,10 @@ document.getElementById('form-venda-historica').addEventListener('submit',async 
     const r=await pedidoAutenticado('/api/vendas/historicas',{method:'POST',body:JSON.stringify({
       data:document.getElementById('historica-data').value,
       meioPagamento:document.getElementById('historica-meio').value,
-      valorRecebido:recebido,notas:document.getElementById('historica-notas').value,itens:itensHistoricos
+      valorRecebido:recebido,notas:document.getElementById('historica-notas').value,itens:itensHistoricos,request_key:chaveOperacao(evento.target)
     })});
     const result=await r.json();if(!r.ok)throw new Error(result.erro || 'Não foi possível guardar.');
+    concluirOperacao(evento.target);
     msg.textContent='Venda histórica registada. O stock não foi alterado.';
     itensHistoricos.splice(0);evento.target.reset();actualizarResumoHistorico();
     await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin()]);
@@ -317,9 +326,10 @@ document.getElementById('form-despesa').addEventListener('submit',async evento=>
       categoria:document.getElementById('despesa-categoria').value,
       valor:Number(document.getElementById('despesa-valor').value),
       meioPagamento:document.getElementById('despesa-meio').value,
-      descricao:document.getElementById('despesa-descricao').value
+      descricao:document.getElementById('despesa-descricao').value,request_key:chaveOperacao(evento.target)
     })});
     const result=await r.json();if(!r.ok)throw new Error(result.erro || 'Não foi possível registar.');
+    concluirOperacao(evento.target);
     msg.textContent='Despesa registada.';
     evento.target.reset();await carregarCaixaAdmin();
   }catch(e){msg.textContent=e.message;}
@@ -364,9 +374,10 @@ document.getElementById('form-venda-normal').addEventListener('submit',async e=>
       data:document.getElementById('venda-data').value,
       meioPagamento:document.getElementById('venda-meio').value,
       valorRecebido:Number(document.getElementById('venda-recebido').value || 0),
-      notas:document.getElementById('venda-notas').value,itens:itensVenda
+      notas:document.getElementById('venda-notas').value,itens:itensVenda,request_key:chaveOperacao(e.target)
     })});
     const data=await r.json();if(!r.ok)throw new Error(data.erro || 'Não foi possível registar venda.');
+    concluirOperacao(e.target);
     msg.textContent='Venda '+data.sale_number+' registada. Total: '+formatarKz(Number(data.total))+'. Em dívida: '+formatarKz(Number(data.balance_due))+'.';
     itensVenda.splice(0);e.target.reset();actualizarItensVenda();
     await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin(),carregarProdutosAdmin(),prepararFormularioVenda()]);
@@ -378,9 +389,10 @@ document.getElementById('form-recebimento').addEventListener('submit',async e=>{
     const id=document.getElementById('recebimento-venda').value.trim();
     const r=await pedidoAutenticado('/api/vendas/'+encodeURIComponent(id)+'/recebimentos',{method:'POST',body:JSON.stringify({
       valor:Number(document.getElementById('recebimento-valor').value),
-      meioPagamento:document.getElementById('recebimento-meio').value
+      meioPagamento:document.getElementById('recebimento-meio').value,request_key:chaveOperacao(e.target)
     })});
     const data=await r.json();if(!r.ok)throw new Error(data.erro || 'Não foi possível registar recebimento.');
+    concluirOperacao(e.target);
     msg.textContent='Recebimento registado. Saldo em dívida: '+formatarKz(Number(data.balance_due))+'.';
     e.target.reset();await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin()]);
   }catch(err){msg.textContent=err.message;}
