@@ -31,7 +31,8 @@ assert.deepEqual(functions.sort(), [
 assert.equal((sql.match(/\$fn\$/g) || []).length, functions.length * 2, 'Delimitadores PL/pgSQL desequilibrados.');
 assert.equal((sql.match(/\$migration\$/g) || []).length, 2, 'Bloco DO mal delimitado.');
 assert.equal((sql.match(/revoke all on function public\./g) || []).length, functions.length + 3, 'Faltam revogações de EXECUTE para RPCs e funções auxiliares.');
-assert.equal((sql.match(/grant execute on function public\./g) || []).length, functions.length, 'Faltam grants para service_role.');
+assert.equal((sql.match(/grant execute on function public\./g) || []).length, functions.length + 1, 'Faltam grants para service_role.');
+assert.match(sql, /grant execute on function public\.current_app_role\(\) to authenticated;/i, 'current_app_role deve continuar disponível às políticas RLS autenticadas.');
 assert.match(sql, /record_origin <> 'historica' or stock_already_accounted = true/);
 assert.match(sql, /stock_movements[\s\S]*?'sale_out'/);
 assert.match(sql, /where product_id = v_item\.product_id and warehouse_id = v_warehouse/);
