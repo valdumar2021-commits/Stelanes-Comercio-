@@ -173,16 +173,10 @@ function criarCartaoProduto(produto) {
     cartao.append(criarElemento('div', 'cartao-produto-imagem imagem-indisponivel', 'Fotografia em actualização'));
   }
   const corpo = criarElemento('div', 'cartao-produto-corpo');
-  const descricaoOriginal = String(produto.descricao || '').trim();
-  const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o|ainda não disponível para entrega/i.test(descricaoOriginal);
-  const descricaoCartao = tipo === 'stock' && descricaoContraditoria
-    ? 'Disponível para compra imediata.'
-    : (descricaoOriginal || 'Consulte a nossa equipa para mais informações.');
   corpo.append(
     criarElemento('span', 'etiqueta-estado', tipo === 'stock' ? 'Disponível em stock' : 'Por encomenda'),
     criarElemento('span', 'categoria-produto', categoriaProduto(produto)),
     criarElemento('h3', '', produto.nome || 'Produto'),
-    criarElemento('p', 'descricao-cartao', descricaoCartao),
     criarElemento('strong', 'preco', formatarKz(Number(produto.preco) || 0))
   );
   const acoes = criarElemento('div', 'acoes-cartao');
