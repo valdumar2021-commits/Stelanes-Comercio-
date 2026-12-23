@@ -127,7 +127,7 @@ begin
   begin
     perform public.record_sale_payment(jsonb_build_object(
       'request_key','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
-      'sale_id',v_sale,'amount',1,'payment_method','dinheiro'
+      'sale_id',v_sale,'amount',1001,'payment_method','dinheiro'
     ));
     raise exception 'Recebimento acima do saldo foi aceite';
   exception when others then
