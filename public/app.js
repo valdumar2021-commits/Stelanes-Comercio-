@@ -165,6 +165,69 @@ function preencherCategorias(produtos) {
   categorias.forEach(categoria => select.add(new Option(categoria, categoria)));
   select.value = categorias.includes(actual) ? actual : 'todas';
 }
+function iniciarCarrosselDestaques() {
+  const carrossel = document.getElementById('carousel-destaques');
+  if (!carrossel) return;
+  const slides = [...carrossel.querySelectorAll('[data-slide]')];
+  const indicadores = [...document.querySelectorAll('[data-slide-to]')];
+  if (slides.length < 2) return;
+
+  const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let indice = Math.max(0, slides.findIndex(slide => slide.classList.contains('is-active')));
+  let temporizador = null;
+  let pausaManual = false;
+
+  function mostrar(proximo) {
+    indice = (proximo + slides.length) % slides.length;
+    slides.forEach((slide, i) => {
+      const activo = i === indice;
+      slide.classList.toggle('is-active', activo);
+      slide.setAttribute('aria-hidden', String(!activo));
+      const imagem = slide.querySelector('img');
+      if (imagem) imagem.loading = activo ? 'eager' : 'lazy';
+    });
+    indicadores.forEach((botao, i) => {
+      const activo = i === indice;
+      botao.classList.toggle('is-active', activo);
+      botao.setAttribute('aria-pressed', String(activo));
+    });
+  }
+  function parar() {
+    if (temporizador) window.clearInterval(temporizador);
+    temporizador = null;
+  }
+  function iniciar() {
+    parar();
+    if (movimentoReduzido || pausaManual || document.hidden) return;
+    temporizador = window.setInterval(() => mostrar(indice + 1), 5600);
+  }
+
+  document.querySelector('[data-carousel-prev]')?.addEventListener('click', () => {
+    mostrar(indice - 1);
+    iniciar();
+  });
+  document.querySelector('[data-carousel-next]')?.addEventListener('click', () => {
+    mostrar(indice + 1);
+    iniciar();
+  });
+  indicadores.forEach(botao => botao.addEventListener('click', () => {
+    mostrar(Number(botao.dataset.slideTo) || 0);
+    iniciar();
+  }));
+  carrossel.addEventListener('mouseenter', parar);
+  carrossel.addEventListener('mouseleave', iniciar);
+  carrossel.addEventListener('focusin', () => { pausaManual = true; parar(); });
+  carrossel.addEventListener('focusout', evento => {
+    if (!carrossel.contains(evento.relatedTarget)) {
+      pausaManual = false;
+      iniciar();
+    }
+  });
+  document.addEventListener('visibilitychange', () => document.hidden ? parar() : iniciar());
+  mostrar(indice);
+  iniciar();
+}
+
 function renderizarCatalogo() {
   const grelha = document.getElementById('grelha-produtos');
   if (!grelha) return;
@@ -220,6 +283,7 @@ document.addEventListener('DOMContentLoaded', () => {
   atualizarContagemCarrinho();
   carregarDadosLoja();
   carregarCatalogo();
+  iniciarCarrosselDestaques();
   document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
   document.getElementById('filtro-categoria')?.addEventListener('change', renderizarCatalogo);
   document.getElementById('filtro-disponibilidade')?.addEventListener('change', renderizarCatalogo);
