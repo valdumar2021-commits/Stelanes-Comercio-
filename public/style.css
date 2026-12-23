@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
 
 :root {
   --cor-fundo: #0F1428;
@@ -928,4 +928,130 @@ button, input, textarea { font-family: inherit; }
 .estado-copia {
   color: var(--cor-accent);
   font-size: .78rem;
+}
+
+
+/* =========================================================
+   STELANES — Identidade visual Minimalismo Botânico
+   Redesign exclusivamente visual: sem alterar dados ou fluxos.
+   ========================================================= */
+:root {
+  color-scheme: light;
+  --cor-fundo: #F5F3EA;
+  --cor-superficie: #FFFEFA;
+  --cor-superficie-alt: #E9EEE5;
+  --cor-borda: #D6DED1;
+  --cor-accent: #65745A;
+  --cor-accent-fraco: rgba(101, 116, 90, 0.13);
+  --cor-preco: #A85F45;
+  --cor-texto: #30382F;
+  --cor-texto-suave: #697366;
+  --fonte-display: 'Playfair Display', Georgia, serif;
+  --fonte-corpo: 'Inter', 'Segoe UI', sans-serif;
+  --raio: 16px;
+}
+
+body {
+  background: var(--cor-fundo);
+  background-image:
+    radial-gradient(circle at 8% 5%, rgba(168, 181, 160, 0.16), transparent 38%),
+    radial-gradient(circle at 92% 0%, rgba(220, 229, 218, 0.42), transparent 34%);
+  color: var(--cor-texto);
+}
+
+.topo {
+  background: rgba(245, 243, 234, 0.94);
+  border-bottom-color: var(--cor-borda);
+}
+
+.marca, .link-carrinho { color: var(--cor-texto); }
+.link-carrinho { background: rgba(255, 254, 250, 0.72); }
+.link-carrinho:hover { border-color: var(--cor-accent); }
+
+.contagem-carrinho {
+  background: var(--cor-accent);
+  color: #FFFFFF;
+}
+
+.hero h1, .seccao-titulo h2, .cartao-admin h2,
+.passo h3, .cartao-produto-corpo h3 {
+  color: var(--cor-texto);
+}
+
+.botao-principal {
+  background: var(--cor-accent);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(52, 61, 50, 0.10);
+}
+.botao-principal:hover { filter: brightness(1.07); }
+.botao-secundario {
+  color: var(--cor-texto);
+  background: rgba(255, 254, 250, 0.65);
+}
+.botao-secundario:hover { border-color: var(--cor-accent); }
+
+.cartao-produto, .passo, .cartao-admin,
+.confirmacao, .vazio {
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda);
+  box-shadow: 0 5px 18px rgba(52, 61, 50, 0.045);
+}
+.cartao-produto:hover { border-color: var(--cor-accent); }
+.cartao-produto-imagem { background: var(--cor-superficie-alt); }
+
+.preco, .estoque-baixo { color: var(--cor-preco); }
+.hero-eyebrow, .rodape a { color: var(--cor-accent); }
+.passo-porta {
+  background: #A8B5A0;
+  box-shadow: 0 0 8px rgba(101, 116, 90, 0.22);
+}
+
+input, textarea, select {
+  color: var(--cor-texto);
+  background: #FFFFFF;
+  border-color: var(--cor-borda);
+}
+input::placeholder, textarea::placeholder { color: #899184; }
+
+.aba-botao { color: var(--cor-texto-suave); }
+.aba-botao.ativa { color: var(--cor-texto); }
+.aba-botao.ativa::after { background: var(--cor-accent); }
+
+.pagina-admin table.tabela tbody tr {
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda);
+}
+.pagina-admin table.tabela tbody td {
+  border-color: var(--cor-borda);
+}
+.acao-linha, .acao-copiar {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda);
+}
+.acao-linha:hover, .acao-copiar:hover { border-color: var(--cor-accent); }
+
+.confirmacao { color: var(--cor-texto); }
+.confirmacao dt, .confirmacao .estado-copia { color: var(--cor-texto-suave); }
+.confirmacao .acao-copiar {
+  background: var(--cor-superficie-alt);
+  color: var(--cor-texto);
+}
+
+.rodape {
+  color: var(--cor-texto-suave);
+  border-top-color: var(--cor-borda);
+}
+
+:focus-visible {
+  outline-color: #65745A;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
