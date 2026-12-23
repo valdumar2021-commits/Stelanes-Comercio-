@@ -1055,3 +1055,38 @@ input::placeholder, textarea::placeholder { color: #899184; }
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Assinatura oficial da marca — Minimalismo Botânico */
+.hero-slogan {
+  display: inline-flex;
+  align-items: center;
+  margin: -8px 0 24px !important;
+  padding-left: 12px;
+  border-left: 3px solid var(--cor-accent);
+  color: var(--cor-accent) !important;
+  font-size: .78rem !important;
+  font-weight: 700;
+  letter-spacing: .12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.rodape-slogan {
+  color: var(--cor-accent);
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.hub-ilustracao {
+  border-color: #D6DED1;
+  box-shadow: 0 12px 30px rgba(52, 61, 50, .08);
+}
+.capa-imagem {
+  object-position: center;
+}
+@media (max-width: 760px) {
+  .hero { gap: 28px; padding-bottom: 30px; }
+  .hero-slogan { margin-bottom: 20px !important; }
+  .hub-ilustracao { border-radius: 18px; }
+}
