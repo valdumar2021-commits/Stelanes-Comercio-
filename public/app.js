@@ -68,7 +68,11 @@ function criarGrupo(titulo, descricao, produtos, tipo) {
     const nome = document.createElement('h3');
     nome.textContent = produto.nome;
     const detalhe = document.createElement('p');
-    detalhe.textContent = produto.descricao || '';
+    const descricao = String(produto.descricao || '').trim();
+    const descricaoContraditoria = /dispon[ií]vel\s+mediante\s+encomenda|aguarda rece[pç][aã]o/i.test(descricao);
+    detalhe.textContent = tipo === 'stock' && descricaoContraditoria
+      ? 'Disponível para compra imediata.'
+      : descricao;
     const preco = document.createElement('span');
     preco.className = 'preco';
     preco.textContent = formatarKz(produto.preco);
