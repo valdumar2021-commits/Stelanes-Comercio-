@@ -4,6 +4,15 @@
 
 begin;
 
+-- Chaves transaccionais: uma repetição devolve a resposta original.
+create table if not exists public.operation_requests (
+  request_key uuid primary key,
+  operation text not null,
+  request_hash text not null,
+  response jsonb not null,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.sales (
   id uuid primary key default gen_random_uuid(),
   sale_number text not null unique,
@@ -77,6 +86,9 @@ create index if not exists cash_movements_sale_id_idx on public.cash_movements (
 alter table public.sales enable row level security;
 alter table public.sale_items enable row level security;
 alter table public.cash_movements enable row level security;
+alter table public.operation_requests enable row level security;
+revoke all on public.operation_requests from anon, authenticated;
+grant select, insert, update, delete on public.operation_requests to service_role;
 
 revoke all on public.sales from anon, authenticated;
 revoke all on public.sale_items from anon, authenticated;
@@ -106,7 +118,23 @@ declare
   v_name text;
   v_qty numeric(14,3);
   v_price numeric(14,2);
+  v_request_key uuid;
+  v_request_hash text;
+  v_cached public.operation_requests%rowtype;
+  v_response jsonb;
 begin
+  v_request_key := nullif(p_payload->>'request_key','')::uuid;
+  if v_request_key is null then raise exception 'Chave da operação obrigatória'; end if;
+  v_request_hash := md5((p_payload - 'request_key')::text);
+  perform pg_advisory_xact_lock(hashtextextended(v_request_key::text, 0));
+  select * into v_cached from public.operation_requests where request_key = v_request_key;
+  if found then
+    if v_cached.operation <> 'historical_sale' or v_cached.request_hash <> v_request_hash then
+      raise exception 'Chave de operação já utilizada com dados diferentes';
+    end if;
+    return v_cached.response;
+  end if;
+
   if jsonb_typeof(p_payload->'items') <> 'array'
      or jsonb_array_length(p_payload->'items') = 0 then
     raise exception 'A venda deve conter pelo menos um artigo';
@@ -152,8 +180,11 @@ begin
     nullif(p_payload->>'payment_method',''), v_date,
     'Recebimento integral de venda histórica', true);
 
-  return jsonb_build_object('id',v_sale_id,'sale_number',v_number,'total',v_total,
+  v_response := jsonb_build_object('id',v_sale_id,'sale_number',v_number,'total',v_total,
     'stock_already_accounted',true);
+  insert into public.operation_requests(request_key, operation, request_hash, response)
+  values(v_request_key, 'historical_sale', v_request_hash, v_response);
+  return v_response;
 end;
 $fn$;
 
@@ -165,7 +196,23 @@ set search_path = pg_catalog, public, pg_temp
 as $fn$
 declare
   v_row public.cash_movements;
+  v_request_key uuid;
+  v_request_hash text;
+  v_cached public.operation_requests%rowtype;
+  v_response jsonb;
 begin
+  v_request_key := nullif(p_payload->>'request_key','')::uuid;
+  if v_request_key is null then raise exception 'Chave da operação obrigatória'; end if;
+  v_request_hash := md5((p_payload - 'request_key')::text);
+  perform pg_advisory_xact_lock(hashtextextended(v_request_key::text, 0));
+  select * into v_cached from public.operation_requests where request_key = v_request_key;
+  if found then
+    if v_cached.operation <> 'cash_expense' or v_cached.request_hash <> v_request_hash then
+      raise exception 'Chave de operação já utilizada com dados diferentes';
+    end if;
+    return v_cached.response;
+  end if;
+
   if coalesce(p_payload->>'movement_type','') not in ('entrada','saida')
      or nullif(trim(p_payload->>'category'),'') is null
      or nullif(p_payload->>'amount','') is null
@@ -182,8 +229,11 @@ begin
     coalesce((p_payload->>'movement_date')::timestamptz, now()),
     nullif(trim(p_payload->>'description'),''), false)
   returning * into v_row;
-  return jsonb_build_object('id',v_row.id,'movement_type',v_row.movement_type,
+  v_response := jsonb_build_object('id',v_row.id,'movement_type',v_row.movement_type,
     'amount',v_row.amount,'movement_date',v_row.movement_date);
+  insert into public.operation_requests(request_key, operation, request_hash, response)
+  values(v_request_key, 'cash_expense', v_request_hash, v_response);
+  return v_response;
 end;
 $fn$;
 
@@ -220,7 +270,23 @@ declare
   v_date timestamptz := coalesce((p_payload->>'sale_date')::timestamptz, now());
   v_warehouse uuid := (p_payload->>'warehouse_id')::uuid;
   v_client uuid := nullif(p_payload->>'client_id','')::uuid;
+  v_request_key uuid;
+  v_request_hash text;
+  v_cached public.operation_requests%rowtype;
+  v_response jsonb;
 begin
+  v_request_key := nullif(p_payload->>'request_key','')::uuid;
+  if v_request_key is null then raise exception 'Chave da operação obrigatória'; end if;
+  v_request_hash := md5((p_payload - 'request_key')::text);
+  perform pg_advisory_xact_lock(hashtextextended(v_request_key::text, 0));
+  select * into v_cached from public.operation_requests where request_key = v_request_key;
+  if found then
+    if v_cached.operation <> 'normal_sale' or v_cached.request_hash <> v_request_hash then
+      raise exception 'Chave de operação já utilizada com dados diferentes';
+    end if;
+    return v_cached.response;
+  end if;
+
   if v_warehouse is null then raise exception 'Armazém é obrigatório'; end if;
   if jsonb_typeof(p_payload->'items') <> 'array'
      or jsonb_array_length(p_payload->'items') = 0 then
@@ -298,8 +364,11 @@ begin
       'Recebimento inicial da venda ' || v_number);
   end if;
 
-  return jsonb_build_object('id',v_sale_id,'sale_number',v_number,
+  v_response := jsonb_build_object('id',v_sale_id,'sale_number',v_number,
     'total',v_total,'amount_paid',v_paid,'balance_due',v_total-v_paid);
+  insert into public.operation_requests(request_key, operation, request_hash, response)
+  values(v_request_key, 'normal_sale', v_request_hash, v_response);
+  return v_response;
 end;
 $fn$;
 
@@ -317,7 +386,23 @@ declare
   v_sale public.sales%rowtype;
   v_amount numeric(14,2) := (p_payload->>'amount')::numeric;
   v_date timestamptz := coalesce((p_payload->>'movement_date')::timestamptz, now());
+  v_request_key uuid;
+  v_request_hash text;
+  v_cached public.operation_requests%rowtype;
+  v_response jsonb;
 begin
+  v_request_key := nullif(p_payload->>'request_key','')::uuid;
+  if v_request_key is null then raise exception 'Chave da operação obrigatória'; end if;
+  v_request_hash := md5((p_payload - 'request_key')::text);
+  perform pg_advisory_xact_lock(hashtextextended(v_request_key::text, 0));
+  select * into v_cached from public.operation_requests where request_key = v_request_key;
+  if found then
+    if v_cached.operation <> 'sale_payment' or v_cached.request_hash <> v_request_hash then
+      raise exception 'Chave de operação já utilizada com dados diferentes';
+    end if;
+    return v_cached.response;
+  end if;
+
   if v_amount is null or v_amount <= 0 then
     raise exception 'O valor recebido deve ser positivo';
   end if;
@@ -337,9 +422,12 @@ begin
   values(v_sale.id, 'entrada', 'Recebimento de venda', v_amount,
     nullif(p_payload->>'payment_method',''), v_date,
     coalesce(nullif(p_payload->>'description',''), 'Recebimento adicional da venda ' || v_sale.sale_number));
-  return jsonb_build_object('sale_id',v_sale.id,
+  v_response := jsonb_build_object('sale_id',v_sale.id,
     'amount_paid',v_sale.amount_paid+v_amount,
     'balance_due',v_sale.total_amount-(v_sale.amount_paid+v_amount));
+  insert into public.operation_requests(request_key, operation, request_hash, response)
+  values(v_request_key, 'sale_payment', v_request_hash, v_response);
+  return v_response;
 end;
 $fn$;
 revoke all on function public.record_sale_payment(jsonb) from public, anon, authenticated;
