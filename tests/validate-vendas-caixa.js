@@ -47,7 +47,7 @@ function fServerPayload(field) {
 }
 for (const field of ['received_amount','sale_date','payment_method','notes','items']) {
   assert.ok(server.includes(field + ':'), 'Campo da venda histórica ausente no backend: ' + field);
-  assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo da venda histórica ausente no SQL: ' + field);
+  assert.ok(field === 'items' ? sql.includes("p_payload->'items'") : sql.includes("p_payload->>'" + field + "'"), 'Campo da venda histórica ausente no SQL: ' + field);
 }
 for (const field of ['sale_id','amount','movement_date','description']) {
   assert.ok(sql.includes("p_payload->>'" + field + "'"), 'Campo de recebimento ausente no SQL: ' + field);
