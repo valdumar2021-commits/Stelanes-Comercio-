@@ -87,7 +87,7 @@ document.querySelectorAll('.aba-botao').forEach((botao) => {
   botao.addEventListener('click', () => {
     document.querySelectorAll('.aba-botao').forEach((b) => b.classList.remove('ativa'));
     botao.classList.add('ativa');
-    ['produtos', 'pedidos', 'vendas', 'caixa', 'loja'].forEach((nome) => {
+    ['produtos', 'pedidos', 'vendas', 'caixa', 'campanhas', 'loja'].forEach((nome) => {
       document.getElementById(`aba-${nome}`).hidden = nome !== botao.dataset.aba;
     });
   });
@@ -460,6 +460,16 @@ async function carregarLojaAdmin() {
   document.getElementById('loja-iban').value = loja.pagamento?.transferencia?.iban || '';
   document.getElementById('loja-mbway').value = loja.pagamento?.mbway?.numero || '';
   document.getElementById('loja-instrucoes').value = loja.pagamento?.instrucoes || '';
+  const campanhas = Array.isArray(loja.campanhas) ? loja.campanhas : [];
+  for (let i = 0; i < 3; i++) {
+    const campanha = campanhas[i] || {};
+    const numero = i + 1;
+    document.getElementById(`campanha-${numero}-titulo`).value = campanha.titulo || '';
+    document.getElementById(`campanha-${numero}-texto`).value = campanha.texto || '';
+    document.getElementById(`campanha-${numero}-etiqueta`).value = campanha.etiqueta || '';
+    document.getElementById(`campanha-${numero}-botao`).value = campanha.botao || '';
+    document.getElementById(`campanha-${numero}-imagem`).value = campanha.imagem || '';
+  }
 }
 
 document.getElementById('form-loja').addEventListener('submit', async (evento) => {
@@ -490,6 +500,41 @@ document.getElementById('form-loja').addEventListener('submit', async (evento) =
     mensagem.classList.add('sucesso');
   } catch {
     mensagem.textContent = 'Não foi possível guardar as alterações.';
+    mensagem.classList.add('erro');
+  }
+});
+
+
+document.getElementById('form-campanhas').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const mensagem = document.getElementById('mensagem-campanhas');
+  mensagem.textContent = '';
+  mensagem.className = 'mensagem-estado';
+  const respostaAtual = await fetch('/api/loja', {cache:'no-store'});
+  if (!respostaAtual.ok) {
+    mensagem.textContent = 'Não foi possível carregar as definições actuais da loja.';
+    mensagem.classList.add('erro');
+    return;
+  }
+  const actual = await respostaAtual.json();
+  const campanhas = [];
+  for (let i = 1; i <= 3; i++) {
+    const campo = id => document.getElementById(`campanha-${i}-${id}`).value.trim();
+    const imagem = campo('imagem');
+    if (imagem && !/^\/product-images\/[a-zA-Z0-9._-]+$/.test(imagem)) {
+      mensagem.textContent = 'A fotografia deve usar um caminho válido dentro de /product-images/.';
+      mensagem.classList.add('erro');
+      return;
+    }
+    campanhas.push({titulo:campo('titulo'), texto:campo('texto'), etiqueta:campo('etiqueta'), botao:campo('botao'), imagem});
+  }
+  try {
+    const resposta = await pedidoAutenticado('/api/loja', {method:'PUT', body:JSON.stringify({...actual, campanhas})});
+    if (!resposta.ok) throw new Error('Não foi possível guardar as campanhas.');
+    mensagem.textContent = 'Campanhas guardadas. Actualize a loja para ver as alterações.';
+    mensagem.classList.add('sucesso');
+  } catch (erro) {
+    mensagem.textContent = erro.message || 'Não foi possível guardar as campanhas.';
     mensagem.classList.add('erro');
   }
 });

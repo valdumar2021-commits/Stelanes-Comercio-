@@ -163,6 +163,32 @@
     </table>
   </section>
 
+
+  <section id="aba-campanhas" hidden>
+    <div class="cartao-admin">
+      <h2 style="font-family: var(--fonte-display); margin-top:0;">Campanhas e destaques da página inicial</h2>
+      <p>Edite os três banners que aparecem na loja. Use fotografias já carregadas na pasta de imagens dos produtos. Deixe um campo vazio para manter o conteúdo actual desse campo.</p>
+      <form id="form-campanhas" class="formulario">
+        <div class="campo"><label for="campanha-1-titulo">Destaque 1 — título</label><input id="campanha-1-titulo" maxlength="90"></div>
+        <div class="campo"><label for="campanha-1-texto">Descrição curta</label><textarea id="campanha-1-texto" rows="2" maxlength="180"></textarea></div>
+        <div class="linha-form"><div class="campo"><label for="campanha-1-etiqueta">Pequena etiqueta</label><input id="campanha-1-etiqueta" maxlength="50"></div><div class="campo"><label for="campanha-1-botao">Texto do botão</label><input id="campanha-1-botao" maxlength="30"></div></div>
+        <div class="campo"><label for="campanha-1-imagem">Caminho da fotografia</label><input id="campanha-1-imagem" placeholder="/product-images/nome-da-fotografia.jpg"></div>
+        <hr>
+        <div class="campo"><label for="campanha-2-titulo">Destaque 2 — título</label><input id="campanha-2-titulo" maxlength="90"></div>
+        <div class="campo"><label for="campanha-2-texto">Descrição curta</label><textarea id="campanha-2-texto" rows="2" maxlength="180"></textarea></div>
+        <div class="linha-form"><div class="campo"><label for="campanha-2-etiqueta">Pequena etiqueta</label><input id="campanha-2-etiqueta" maxlength="50"></div><div class="campo"><label for="campanha-2-botao">Texto do botão</label><input id="campanha-2-botao" maxlength="30"></div></div>
+        <div class="campo"><label for="campanha-2-imagem">Caminho da fotografia</label><input id="campanha-2-imagem" placeholder="/product-images/nome-da-fotografia.jpg"></div>
+        <hr>
+        <div class="campo"><label for="campanha-3-titulo">Destaque 3 — título</label><input id="campanha-3-titulo" maxlength="90"></div>
+        <div class="campo"><label for="campanha-3-texto">Descrição curta</label><textarea id="campanha-3-texto" rows="2" maxlength="180"></textarea></div>
+        <div class="linha-form"><div class="campo"><label for="campanha-3-etiqueta">Pequena etiqueta</label><input id="campanha-3-etiqueta" maxlength="50"></div><div class="campo"><label for="campanha-3-botao">Texto do botão</label><input id="campanha-3-botao" maxlength="30"></div></div>
+        <div class="campo"><label for="campanha-3-imagem">Caminho da fotografia</label><input id="campanha-3-imagem" placeholder="/product-images/nome-da-fotografia.jpg"></div>
+        <button type="submit" class="botao botao-principal">Guardar campanhas</button>
+        <p class="mensagem-estado" id="mensagem-campanhas"></p>
+      </form>
+    </div>
+  </section>
+
   <section id="aba-loja" hidden>
     <div class="cartao-admin">
       <h2 style="font-family: var(--fonte-display); margin-top:0;">Dados da loja</h2>
@@ -203,7 +229,7 @@
 
 </main>
 
-<script src="/app.js"></script>
-<script src="/admin.js?v=20261223-3"></script>
+<script src="/app.js?v=campanhas-admin-20261224-1"></script>
+<script src="/admin.js?v=campanhas-admin-20261224-1"></script>
 </body>
 </html>

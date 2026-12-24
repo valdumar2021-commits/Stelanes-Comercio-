@@ -216,14 +216,32 @@ async function tratarAPI(req, res, pathname) {
   if (pathname === '/api/produtos' && req.method === 'GET') {
     const rows = await supabase('products?select=id,sku,name,description,sale_price,availability,is_active&is_active=eq.true&order=name.asc');
     const ids = rows.map(p => p.id);
-    let stocks = {};
+    const stocks = Object.create(null);
+    // O saldo físico é calculado a partir dos movimentos registados.
+    // Não existe uma tabela inventory_balances neste esquema Supabase.
     if (ids.length) {
-      const balances = await supabase(`inventory_balances?select=product_id,current_stock&product_id=in.(${ids.join(',')})`);
-      for (const row of balances) stocks[row.product_id] = Number(row.current_stock || 0);
+      const armazens = await supabase('warehouses?select=id&is_active=eq.true');
+      const idsArmazens = armazens.map(armazem => armazem.id);
+      if (idsArmazens.length) {
+        const movimentos = await supabase(
+          `stock_movements?select=product_id,warehouse_id,movement_type,quantity&product_id=in.(${ids.join(',')})&warehouse_id=in.(${idsArmazens.join(',')})`
+        );
+        const entradas = new Set(['purchase_in', 'adjustment_in', 'return_in']);
+        const saidas = new Set(['sale_out', 'adjustment_out']);
+        for (const movimento of movimentos) {
+          const quantidade = Number(movimento.quantity || 0);
+          if (!Number.isFinite(quantidade)) continue;
+          if (entradas.has(movimento.movement_type)) {
+            stocks[movimento.product_id] = (stocks[movimento.product_id] || 0) + quantidade;
+          } else if (saidas.has(movimento.movement_type)) {
+            stocks[movimento.product_id] = (stocks[movimento.product_id] || 0) - quantidade;
+          }
+        }
+      }
     }
     const imagensPorSku = {
       'ST-001': '/product-images/hub-usb-dual-port.jpg',
-      'ST-002': '/product-images/pijama-coracoes.jpg',
+      'ST-002': '/product-images/pijama-coracoes-preto-vermelho.jpg',
       'ST-003': '/product-images/mooyam-gel-acne.jpg',
       'ST-004': '/product-images/sabonete-xampu-usman.jpg',
       'ST-005': '/product-images/pasta-dentes-sp6.jpg',
