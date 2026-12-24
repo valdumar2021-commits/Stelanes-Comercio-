@@ -1,7 +1,7 @@
-const CACHE = 'stelanes-emporio-v32';
+const CACHE = 'stelanes-emporio-v33';
 const FICHEIROS_BASE = [
   '/',
-  '/style.css?v=wordmark-ajustado-20261224-12',
+  '/style.css?v=wordmark-proporcao-final-20261224-13',
   '/app.js?v=campanhas-admin-20261224-1',
   '/manifest.json',
   '/logo.jpg',
