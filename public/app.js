@@ -360,7 +360,10 @@ document.addEventListener('DOMContentLoaded', () => {
   carregarCatalogo();
   iniciarCarrosselDestaques();
   document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
-  document.getElementById('filtro-categoria')?.addEventListener('change', renderizarCatalogo);
+  document.getElementById('filtro-categoria')?.addEventListener('change', () => {
+    renderizarCatalogo();
+    renderizarAtalhosCategorias(catalogoProdutos);
+  });
   document.getElementById('filtro-disponibilidade')?.addEventListener('change', renderizarCatalogo);
   document.getElementById('ordenar-produtos')?.addEventListener('change', renderizarCatalogo);
 });
