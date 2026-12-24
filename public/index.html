@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stelanes Comércio, Lda</title>
-<meta name="description" content="Descubra produtos para cuidados da pele e cabelo, perfumes, electrónica, artigos para casa e muito mais. STELANES — Qualidade que chega até si.">
+<meta name="description" content="Cuidados de beleza, cosméticos, cabelo, corpo, perfumes e produtos selecionados. STELANES — Qualidade que chega até si.">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#F5F3EA">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/style.css?v=botanico-catalogo-20261223">
+<link rel="stylesheet" href="/style.css?v=stelanes-categorias-sync-20261224-2">
 </head>
 <body>
 
@@ -28,25 +28,88 @@
 
 <section class="hero container">
   <div>
-    <p class="hero-eyebrow">Descubra um novo jeito de comprar.</p>
-    <h1>A sua próxima grande compra começa aqui</h1>
-    <p>Os melhores produtos, cuidadosamente selecionados para si. Qualidade, confiança e conveniência, tudo numa única loja.</p>
+    <p class="hero-eyebrow">Beleza, cuidado e confiança</p>
+    <h1>Cuide de si. Valorize a sua beleza.</h1>
+    <p>Explore cosméticos e produtos selecionados para os cuidados da pele, cabelo e corpo, além de perfumes e outras escolhas para o seu dia a dia.</p>
     <p class="hero-slogan">Qualidade que chega até si</p>
     <div class="hero-acoes">
       <a href="#catalogo" class="botao botao-principal">Ver produtos</a>
       <a href="#como-funciona" class="botao botao-secundario">Como funciona</a>
     </div>
   </div>
-  <div class="hub-ilustracao">
-    <img src="/capa.jpg" alt="Conheça a loja STELANES — Comércio e Serviços" class="capa-imagem">
+</section>
+
+<section class="campanha-carousel container" id="destaques" aria-label="Destaques STELANES">
+  <div class="carousel-slides" id="carousel-destaques" aria-roledescription="carrossel">
+    <article class="banner-slide is-active" data-slide="0" aria-hidden="false">
+      <div class="banner-copy">
+        <span class="banner-eyebrow">Destaques STELANES · 01</span>
+        <h2>Cuidados de pele para a sua rotina</h2>
+        <p>Descubra produtos seleccionados para os seus cuidados faciais e corporais.</p>
+        <a href="#catalogo" class="botao botao-principal">Explorar catálogo</a>
+      </div>
+      <div class="banner-visual">
+        <img src="/product-images/mooyam-gel-acne.jpg" alt="Produto de cuidado facial" class="banner-image" loading="eager">
+      </div>
+    </article>
+    <article class="banner-slide" data-slide="1" aria-hidden="true">
+      <div class="banner-copy">
+        <span class="banner-eyebrow">Destaques STELANES · 02</span>
+        <h2>Cuidados para cabelo e corpo</h2>
+        <p>Encontre opções para acrescentar à sua rotina de cuidado pessoal.</p>
+        <a href="#catalogo" class="botao botao-principal">Ver produtos</a>
+      </div>
+      <div class="banner-visual">
+        <img src="/product-images/sabonete-xampu-usman.jpg" alt="Produto de cuidado capilar" class="banner-image" loading="lazy">
+      </div>
+    </article>
+    <article class="banner-slide" data-slide="2" aria-hidden="true">
+      <div class="banner-copy">
+        <span class="banner-eyebrow">Destaques STELANES · 03</span>
+        <h2>Pequenos cuidados, todos os dias</h2>
+        <p>Explore artigos seleccionados para o seu bem-estar e cuidado diário.</p>
+        <a href="#catalogo" class="botao botao-principal">Descobrir produtos</a>
+      </div>
+      <div class="banner-visual">
+        <img src="/product-images/creme-oleo-cavalo.jpg" alt="Produto para cuidados corporais" class="banner-image" loading="lazy">
+      </div>
+    </article>
+  </div>
+  <div class="carousel-toolbar">
+    <div class="carousel-indicators" role="group" aria-label="Escolher destaque">
+      <button type="button" class="carousel-dot is-active" data-slide-to="0" aria-label="Mostrar destaque 1" aria-pressed="true"></button>
+      <button type="button" class="carousel-dot" data-slide-to="1" aria-label="Mostrar destaque 2" aria-pressed="false"></button>
+      <button type="button" class="carousel-dot" data-slide-to="2" aria-label="Mostrar destaque 3" aria-pressed="false"></button>
+    </div>
+    <div class="carousel-arrows">
+      <button type="button" class="carousel-arrow" data-carousel-prev aria-label="Destaque anterior">‹</button>
+      <button type="button" class="carousel-arrow" data-carousel-next aria-label="Destaque seguinte">›</button>
+    </div>
+  </div>
+</section>
+
+<section class="atalhos-categorias container" aria-label="Comprar por categoria">
+  <div class="atalhos-categorias-titulo">
+    <p class="catalogo-eyebrow">Encontre o que procura</p>
+    <h2>Comprar por categoria</h2>
+  </div>
+  <div class="atalhos-categorias-lista" id="atalhos-categorias">
+    <span class="atalho-categoria-placeholder">A carregar categorias…</span>
   </div>
 </section>
 
 <section class="seccao container" id="catalogo">
   <div class="seccao-titulo">
-    <h2>Catálogo</h2>
+    <div><p class="catalogo-eyebrow">Escolhas para os seus cuidados</p><h2>Explore o catálogo</h2></div>
     <span id="contagem-produtos"></span>
   </div>
+  <div class="filtros-catalogo" aria-label="Pesquisar e filtrar produtos">
+    <label class="pesquisa-catalogo"><span aria-hidden="true">⌕</span><input id="pesquisa-produtos" type="search" placeholder="Pesquisar produtos..." autocomplete="off" aria-label="Pesquisar produtos"></label>
+    <label class="filtro-campo"><span>Categoria</span><select id="filtro-categoria"><option value="todas">Todas as categorias</option></select></label>
+    <label class="filtro-campo"><span>Disponibilidade</span><select id="filtro-disponibilidade"><option value="todas">Todas</option><option value="stock">Disponível em stock</option><option value="encomenda">Por encomenda</option></select></label>
+    <label class="filtro-campo"><span>Ordenar por</span><select id="ordenar-produtos"><option value="padrao">Ordem padrão</option><option value="nome-asc">Nome: A–Z</option><option value="preco-asc">Preço: menor para maior</option><option value="preco-desc">Preço: maior para menor</option></select></label>
+  </div>
+  <p class="resultado-filtros" id="resultado-filtros" aria-live="polite"></p>
   <div class="grelha-produtos" id="grelha-produtos">
     <p class="vazio">A carregar produtos…</p>
   </div>
@@ -82,6 +145,6 @@
   <a id="rodape-whatsapp" href="#" target="_blank" rel="noopener">Fale connosco no WhatsApp</a>
 </footer>
 
-<script src="/app.js?v=imagens-catalogo-20261223-3"></script>
+<script src="/app.js?v=campanhas-admin-20261224-1"></script>
 </body>
 </html>
