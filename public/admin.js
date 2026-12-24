@@ -87,7 +87,7 @@ document.querySelectorAll('.aba-botao').forEach((botao) => {
   botao.addEventListener('click', () => {
     document.querySelectorAll('.aba-botao').forEach((b) => b.classList.remove('ativa'));
     botao.classList.add('ativa');
-    ['produtos', 'pedidos', 'vendas', 'caixa', 'loja'].forEach((nome) => {
+    ['produtos', 'pedidos', 'vendas', 'caixa', 'campanhas', 'loja'].forEach((nome) => {
       document.getElementById(`aba-${nome}`).hidden = nome !== botao.dataset.aba;
     });
   });
@@ -466,6 +466,8 @@ async function carregarLojaAdmin() {
   document.getElementById('loja-iban').value = loja.pagamento?.transferencia?.iban || '';
   document.getElementById('loja-mbway').value = loja.pagamento?.mbway?.numero || '';
   document.getElementById('loja-instrucoes').value = loja.pagamento?.instrucoes || '';
+  const campanhas = Array.isArray(loja.campanhas) ? loja.campanhas : [];
+  for(let i=0;i<3;i++){const c=campanhas[i]||{},n=i+1;for(const k of ['titulo','texto','etiqueta','botao','imagem'])document.getElementById(`campanha-${n}-${k}`).value=c[k]||'';}
 }
 
 document.getElementById('form-loja').addEventListener('submit', async (evento) => {
@@ -500,7 +502,8 @@ document.getElementById('form-loja').addEventListener('submit', async (evento) =
   }
 });
 
-// ---------- Arranque ----------
+document.getElementById('form-campanhas').addEventListener('submit',async e=>{e.preventDefault();const m=document.getElementById('mensagem-campanhas');m.textContent='';m.className='mensagem-estado';try{const r=await fetch('/api/loja',{cache:'no-store'});if(!r.ok)throw new Error('Não foi possível carregar os dados da loja.');const actual=await r.json(),campanhas=[];for(let i=1;i<=3;i++){const v=k=>document.getElementById('campanha-'+i+'-'+k).value.trim(),imagem=v('imagem');if(imagem&&!/^\/product-images\/[a-zA-Z0-9._-]+$/.test(imagem))throw new Error('Use um caminho válido dentro de /product-images/.');campanhas.push({titulo:v('titulo'),texto:v('texto'),etiqueta:v('etiqueta'),botao:v('botao'),imagem});}const saved=await pedidoAutenticado('/api/loja',{method:'PUT',body:JSON.stringify({...actual,campanhas})});if(!saved.ok)throw new Error('Não foi possível guardar as campanhas.');m.textContent='Campanhas guardadas. Actualize a loja para ver as alterações.';m.classList.add('sucesso');}catch(err){m.textContent=err.message||'Erro ao guardar.';m.classList.add('erro');}});
+\n// ---------- Arranque ----------
 
 (async function iniciar() {
   if (await validarSessao()) entrarNoPainel();
