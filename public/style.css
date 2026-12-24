@@ -2158,3 +2158,33 @@ input::placeholder, textarea::placeholder { color: #899184; }
     min-height: 40px;
   }
 }
+
+
+/* Wordmark STELANES: leitura contínua e símbolo integrado */
+.marca-wordmark {
+  display: block;
+  width: clamp(190px, 30vw, 260px);
+  height: auto;
+  flex: 0 1 auto;
+  overflow: visible;
+}
+@media (max-width: 700px) {
+  .marca {
+    max-width: none;
+    flex: 1 1 auto;
+    gap: 0;
+  }
+  .marca-wordmark {
+    width: clamp(190px, 56vw, 245px);
+    max-width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .marca-wordmark {
+    width: min(52vw, 205px);
+  }
+  .link-carrinho {
+    padding-inline: 9px;
+    font-size: .86rem;
+  }
+}
