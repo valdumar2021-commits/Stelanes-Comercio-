@@ -2188,3 +2188,40 @@ input::placeholder, textarea::placeholder { color: #899184; }
     font-size: .86rem;
   }
 }
+
+
+/* STELANES — acabamento dos cartões mobile, sem alterar a fotografia */
+@media (max-width: 700px) {
+  #grelha-produtos .cartao-produto {
+    border-radius: 14px;
+  }
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 8px 11px 10px;
+    gap: 4px;
+  }
+  #grelha-produtos .etiqueta-estado {
+    align-self: flex-start;
+    padding: 4px 8px;
+    line-height: 1.2;
+  }
+  #grelha-produtos .categoria-produto {
+    line-height: 1.25;
+  }
+  #grelha-produtos .cartao-produto-corpo h3 {
+    line-height: 1.2;
+    margin: 1px 0 0;
+  }
+  #grelha-produtos .preco {
+    line-height: 1.25;
+    margin-top: 1px;
+  }
+  #grelha-produtos .acoes-cartao {
+    gap: 5px;
+    margin-top: 2px;
+    padding-top: 0;
+  }
+  #grelha-produtos .acoes-cartao .botao {
+    min-height: 38px;
+    padding: 7px 10px;
+  }
+}
