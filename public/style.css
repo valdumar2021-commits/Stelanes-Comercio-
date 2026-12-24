@@ -2114,3 +2114,47 @@ input::placeholder, textarea::placeholder { color: #899184; }
     max-height: 100%;
   }
 }
+
+
+/* STELANES — afinação final mobile: cabeçalho compacto e cartões equilibrados */
+@media (max-width: 700px) {
+  .topo-conteudo {
+    min-height: 0;
+    gap: 10px;
+    padding: 9px 16px;
+  }
+  .marca {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 58%;
+    gap: 9px;
+    font-size: clamp(1.05rem, 4.2vw, 1.28rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+  .marca-logo {
+    width: 34px;
+    height: 34px;
+  }
+  .link-carrinho {
+    gap: 7px;
+    padding: 8px 12px;
+    font-size: .92rem;
+    white-space: nowrap;
+  }
+  .contagem-carrinho {
+    min-width: 20px;
+    height: 20px;
+  }
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 9px 12px 10px;
+    gap: 5px;
+  }
+  #grelha-produtos .acoes-cartao {
+    gap: 6px;
+    padding-top: 1px;
+  }
+  #grelha-produtos .acoes-cartao .botao {
+    min-height: 40px;
+  }
+}
