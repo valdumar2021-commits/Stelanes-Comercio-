@@ -35,6 +35,7 @@ async function carregarDadosLoja() {
     document.querySelectorAll('#rodape-whatsapp').forEach((el) => {
       if (loja.whatsapp) el.href = `https://wa.me/${loja.whatsapp}`;
     });
+    renderizarCampanhas(loja.campanhas);
     return loja;
   } catch (erro) {
     console.error('Não foi possível carregar os dados da loja', erro);
@@ -230,6 +231,7 @@ function renderizarAtalhosCategorias(produtos) {
   });
 }
 
+function renderizarCampanhas(campanhas){if(!Array.isArray(campanhas))return;const slides=[...document.querySelectorAll('#carousel-destaques [data-slide]')];campanhas.slice(0,slides.length).forEach((c,i)=>{const s=slides[i];if(!s||!c||typeof c!=='object')return;const t=s.querySelector('.banner-copy h2'),p=s.querySelector('.banner-copy p'),e=s.querySelector('.banner-eyebrow'),b=s.querySelector('.banner-copy .botao'),im=s.querySelector('.banner-image');if(c.titulo&&t)t.textContent=c.titulo;if(c.texto&&p)p.textContent=c.texto;if(c.etiqueta&&e)e.textContent=c.etiqueta;if(c.botao&&b)b.textContent=c.botao;if(typeof c.imagem==='string'&&/^\/product-images\/[a-zA-Z0-9._-]+$/.test(c.imagem)&&im)im.src=c.imagem;});}
 function iniciarCarrosselDestaques() {
   const carrossel = document.getElementById('carousel-destaques');
   if (!carrossel) return;
