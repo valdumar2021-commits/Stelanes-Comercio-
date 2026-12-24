@@ -35,6 +35,7 @@ async function carregarDadosLoja() {
     document.querySelectorAll('#rodape-whatsapp').forEach((el) => {
       if (loja.whatsapp) el.href = `https://wa.me/${loja.whatsapp}`;
     });
+    renderizarCampanhas(loja.campanhas);
     return loja;
   } catch (erro) {
     console.error('Não foi possível carregar os dados da loja', erro);
@@ -228,6 +229,26 @@ function renderizarAtalhosCategorias(produtos) {
       document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth', block:'start'});
     });
     lista.append(botao);
+  });
+}
+
+
+function renderizarCampanhas(campanhas) {
+  if (!Array.isArray(campanhas) || !campanhas.length) return;
+  const slides = [...document.querySelectorAll('#carousel-destaques [data-slide]')];
+  campanhas.slice(0, slides.length).forEach((campanha, indice) => {
+    const slide = slides[indice];
+    if (!slide || !campanha || typeof campanha !== 'object') return;
+    const titulo = slide.querySelector('.banner-copy h2');
+    const texto = slide.querySelector('.banner-copy p');
+    const etiqueta = slide.querySelector('.banner-eyebrow');
+    const botao = slide.querySelector('.banner-copy .botao');
+    const imagem = slide.querySelector('.banner-image');
+    if (typeof campanha.titulo === 'string' && campanha.titulo.trim() && titulo) titulo.textContent = campanha.titulo.trim();
+    if (typeof campanha.texto === 'string' && campanha.texto.trim() && texto) texto.textContent = campanha.texto.trim();
+    if (typeof campanha.etiqueta === 'string' && campanha.etiqueta.trim() && etiqueta) etiqueta.textContent = campanha.etiqueta.trim();
+    if (typeof campanha.botao === 'string' && campanha.botao.trim() && botao) botao.textContent = campanha.botao.trim();
+    if (typeof campanha.imagem === 'string' && /^\/product-images\/[a-zA-Z0-9._-]+$/.test(campanha.imagem) && imagem) imagem.src = campanha.imagem;
   });
 }
 
