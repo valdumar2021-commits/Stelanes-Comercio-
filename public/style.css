@@ -2061,3 +2061,56 @@ input::placeholder, textarea::placeholder { color: #899184; }
     height: calc(100vw - 36px);
   }
 }
+
+
+/* STELANES — cartão mais estreito; fotografia preservada */
+@media (max-width: 700px) {
+  #grelha-produtos .grupo-catalogo > .grelha-produtos {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  #grelha-produtos .cartao-produto {
+    width: min(100%, 480px);
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  #grelha-produtos .cartao-produto-imagem {
+    width: 100%;
+    height: 450px;
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #grelha-produtos .cartao-produto-imagem img {
+    width: min(100%, 450px);
+    height: 450px;
+    max-height: 450px;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 10px 13px 12px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  #grelha-produtos .cartao-produto {
+    width: 100%;
+    max-width: 450px;
+  }
+  #grelha-produtos .cartao-produto-imagem {
+    height: min(450px, calc(100vw - 48px));
+  }
+  #grelha-produtos .cartao-produto-imagem img {
+    height: 100%;
+    max-height: 100%;
+  }
+}
