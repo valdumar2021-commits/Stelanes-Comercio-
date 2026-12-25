@@ -53,6 +53,7 @@ async function carregarDadosLoja() {
 // ---------- Classificação de navegação (não altera os dados comerciais) ----------
 function categoriaProduto(produto) {
   const texto = `${produto.nome || ''} ${produto.descricao || ''}`.toLocaleLowerCase('pt-PT');
+  if (/pr[oó]stata|sa[uú]de masculina|bem-estar masculino/.test(texto)) return 'Saúde e bem-estar';
   if (/perfume|fragr[aâ]ncia|eau de/.test(texto)) return 'Perfumes';
   if (/champ[oô]|xamp[uú]|shampoo|condicionador|cabelo|capilar/.test(texto)) return 'Cuidados capilares';
   if (/rosto|facial|acne|s[eé]rum|hidratante|protetor solar|[aá]cido salic[ií]lico/.test(texto)) return 'Cuidados faciais';
@@ -320,7 +321,6 @@ function renderizarCatalogo() {
   const categoria = document.getElementById('filtro-categoria')?.value || 'todas';
   const disponibilidade = document.getElementById('filtro-disponibilidade')?.value || 'todas';
   const filtrados = catalogoProdutos.filter(produto => {
-    if (/pr[oó]stata/i.test(String(produto.nome || ''))) return false;
     const texto = `${produto.nome || ''} ${produto.descricao || ''} ${produto.sku || ''}`.toLocaleLowerCase('pt-PT');
     return (!termo || texto.includes(termo)) &&
       (categoria === 'todas' || categoriaProduto(produto) === categoria) &&
@@ -361,7 +361,8 @@ function renderizarCatalogo() {
       String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
     );
   }
-  const cuidadosPessoais = ordenados.filter(p => categoriaProduto(p) !== 'Outros produtos');
+  const cuidadosPessoais = ordenados.filter(p => !['Saúde e bem-estar', 'Outros produtos'].includes(categoriaProduto(p)));
+  const saudeBemEstar = ordenados.filter(p => categoriaProduto(p) === 'Saúde e bem-estar');
   const outrosProdutos = ordenados.filter(p => categoriaProduto(p) === 'Outros produtos');
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
@@ -370,6 +371,7 @@ function renderizarCatalogo() {
   if (resultado) resultado.textContent = termo || categoria !== 'todas' || disponibilidade !== 'todas' ? `${filtrados.length} resultado(s) encontrado(s)` : 'Explore os produtos disponíveis e por encomenda.';
   const grupos = [
     {titulo:'Cuidados pessoais', descricao:'Produtos para os cuidados da pele, cabelo, corpo e higiene pessoal.', produtos:cuidadosPessoais},
+    {titulo:'Saúde e bem-estar', descricao:'Produtos destinados ao bem-estar e aos cuidados específicos de saúde.', produtos:saudeBemEstar},
     {titulo:'Outros produtos', descricao:'Utensílios, acessórios e restantes artigos.', produtos:outrosProdutos}
   ];
   grupos.forEach(grupo => {
