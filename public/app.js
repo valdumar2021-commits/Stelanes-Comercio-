@@ -31,10 +31,17 @@ async function carregarDadosLoja() {
     const resposta = await fetch('/api/loja');
     if (!resposta.ok) throw new Error('Falha ao carregar dados da loja');
     const loja = await resposta.json();
+    window.stelanesLoja = loja;
     document.querySelectorAll('#rodape-nome').forEach((el) => { el.textContent = loja.nome || ''; });
+    const telefoneWhatsApp = String(loja.whatsapp || '').replace(/\\D/g, '');
     document.querySelectorAll('#rodape-whatsapp').forEach((el) => {
-      if (loja.whatsapp) el.href = `https://wa.me/${loja.whatsapp}`;
+      if (telefoneWhatsApp) el.href = 'https://wa.me/' + telefoneWhatsApp;
     });
+    const atalhoWhatsApp = document.getElementById('whatsapp-flutuante');
+    if (atalhoWhatsApp && telefoneWhatsApp) {
+      atalhoWhatsApp.href = 'https://wa.me/' + telefoneWhatsApp + '?text=' + encodeURIComponent('Olá! Gostaria de obter informações sobre os produtos da STELANES.');
+      atalhoWhatsApp.hidden = false;
+    }
     renderizarCampanhas(loja.campanhas);
     return loja;
   } catch (erro) {
@@ -192,7 +199,18 @@ function criarCartaoProduto(produto) {
     adicionar.disabled = true;
     window.setTimeout(() => { adicionar.textContent = original; adicionar.disabled = false; }, 1200);
   });
-  acoes.append(detalhes, adicionar);
+  const pedirWhatsApp = criarElemento('a', 'botao botao-secundario botao-bloco', 'Pedir pelo WhatsApp');
+  const telefoneLoja = String(window.stelanesLoja?.whatsapp || '').replace(/\\D/g, '');
+  if (telefoneLoja) {
+    const mensagem = 'Olá! Pretendo fazer um pedido na STELANES: 1 × ' + (produto.nome || 'produto') + ' — ' + formatarKz(Number(produto.preco) || 0) + '. Por favor, confirme a disponibilidade.';
+    pedirWhatsApp.href = 'https://wa.me/' + telefoneLoja + '?text=' + encodeURIComponent(mensagem);
+    pedirWhatsApp.target = '_blank';
+    pedirWhatsApp.rel = 'noopener noreferrer';
+  } else {
+    pedirWhatsApp.href = '#';
+    pedirWhatsApp.addEventListener('click', e => { e.preventDefault(); alert('O WhatsApp da loja ainda não está configurado.'); });
+  }
+  acoes.append(detalhes, adicionar, pedirWhatsApp);
   corpo.append(acoes);
   cartao.append(corpo);
   return cartao;
@@ -318,8 +336,7 @@ function renderizarCatalogo() {
   }
   const stock = ordenados.filter(p => estadoProduto(p) === 'stock');
   const encomenda = ordenados.filter(p => estadoProduto(p) === 'encomenda');
-  // Mantém os grupos de disponibilidade separados e destaca a Niacinamida
-  // no início da secção 'Por encomenda', sem alterar preço ou disponibilidade.
+  // Prioriza Niacinamida dentro do grupo por encomenda sem alterar a disponibilidade.
   encomenda.sort((a, b) => {
     const prioridade = produto => String(produto.sku || '').toUpperCase() === 'ST-010' ? 0 : 1;
     return prioridade(a) - prioridade(b);
@@ -362,10 +379,10 @@ async function carregarCatalogo() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   atualizarContagemCarrinho();
-  carregarDadosLoja();
-  carregarCatalogo();
+  await carregarDadosLoja();
+  await carregarCatalogo();
   iniciarCarrosselDestaques();
   document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
   document.getElementById('filtro-categoria')?.addEventListener('change', () => {
