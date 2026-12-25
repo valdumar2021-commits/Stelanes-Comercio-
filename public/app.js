@@ -365,7 +365,7 @@ function renderizarCatalogo() {
   const outrosProdutos = ordenados.filter(p => categoriaProduto(p) === 'Outros produtos');
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
-  if (contagem) contagem.textContent = `${filtrados.length} de `${catalogoProdutos.length} produtos`;
+  if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
   const resultado = document.getElementById('resultado-filtros');
   if (resultado) resultado.textContent = termo || categoria !== 'todas' || disponibilidade !== 'todas' ? `${filtrados.length} resultado(s) encontrado(s)` : 'Explore os produtos disponíveis e por encomenda.';
   const grupos = [
