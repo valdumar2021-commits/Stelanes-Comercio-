@@ -318,6 +318,12 @@ function renderizarCatalogo() {
   }
   const stock = ordenados.filter(p => estadoProduto(p) === 'stock');
   const encomenda = ordenados.filter(p => estadoProduto(p) === 'encomenda');
+  // Mantém os grupos de disponibilidade separados e destaca a Niacinamida
+  // no início da secção 'Por encomenda', sem alterar preço ou disponibilidade.
+  encomenda.sort((a, b) => {
+    const prioridade = produto => String(produto.sku || '').toUpperCase() === 'ST-010' ? 0 : 1;
+    return prioridade(a) - prioridade(b);
+  });
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
   if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
