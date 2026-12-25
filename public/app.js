@@ -337,7 +337,7 @@ function renderizarCatalogo() {
   // Ordem comercial fixa por nome: não depende de SKU nem da ordem recebida da base de dados.
   const prioridadeCatalogo = produto => {
     const nome = String(produto.nome || '').toLocaleLowerCase('pt-PT');
-    if (/niacinamida/.test(nome)) return 0;
+    if (/niacinamid[ae]/.test(nome)) return 0;
     if (/gel.*acne|anti.?acne|removedor de acne/.test(nome)) return 1;
     if (/sabonete/.test(nome)) return 2;
     if (/pasta de dentes|dent[ií]fric/.test(nome)) return 3;
