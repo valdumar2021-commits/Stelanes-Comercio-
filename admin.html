@@ -1,135 +1,55 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Administração — Stelanes-Empório</title>
-<link rel="icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/style.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administração — STELANES-COMÉRCIO, LDA</title>
+<link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/style.css">
+<style>
+.gate-admin,.pagina-admin{width:min(1100px,calc(100% - 28px));margin:28px auto}
+.gate-admin,.cartao-admin{padding:22px;border:1px solid var(--cor-borda);border-radius:16px;background:var(--cor-superficie)}
+.abas{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.aba-botao{padding:10px 16px;border:1px solid var(--cor-borda);border-radius:999px;background:var(--cor-superficie);color:var(--cor-texto)}
+.aba-botao.ativa{background:var(--cor-accent);color:#06231F}
+.tabela-wrap{overflow-x:auto;margin:16px 0}
+.tabela{width:100%;border-collapse:collapse;min-width:680px}
+.tabela th,.tabela td{padding:12px;border-bottom:1px solid var(--cor-borda);text-align:left;vertical-align:top}
+.formulario{display:grid;gap:14px}.campo{display:grid;gap:6px}.campo input,.campo textarea,.admin-dialogo input,.admin-dialogo textarea,.admin-dialogo select{width:100%;padding:11px;border:1px solid var(--cor-borda);border-radius:9px;background:var(--cor-fundo);color:var(--cor-texto)}
+.linha-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.acoes-admin{display:flex;gap:8px;flex-wrap:wrap}.acao-linha{display:inline-block;margin:3px;padding:7px 10px;border:1px solid var(--cor-borda);border-radius:8px;background:transparent;color:var(--cor-accent);cursor:pointer;text-decoration:none}
+.admin-dialogo{width:min(560px,calc(100% - 24px));padding:22px;border:1px solid var(--cor-borda);border-radius:16px;background:var(--cor-superficie);color:var(--cor-texto)}
+.admin-dialogo::backdrop{background:#0009}.admin-dialogo form{display:grid;gap:13px}
+@media(max-width:600px){.gate-admin,.pagina-admin{width:calc(100% - 20px)}.cartao-admin{padding:15px}}
+</style>
 </head>
 <body>
-
-<header class="topo">
-  <div class="topo-conteudo">
-    <a href="/" class="marca">
-      <img src="/logo.jpg" alt="Stelanes-Empório" class="marca-logo">
-      Administração
-    </a>
-    <a href="/" class="link-carrinho">Ver a loja</a>
-  </div>
-</header>
-
-<div class="gate-admin" id="gate-admin">
-  <h1 style="font-family: var(--fonte-display);">Acesso restrito</h1>
-  <p style="color: var(--cor-texto-suave);">Introduza o código de administração para continuar.</p>
-  <form id="form-gate" class="formulario">
-    <div class="campo">
-      <input type="password" id="campo-token" placeholder="Código de administração" required>
-    </div>
-    <button type="submit" class="botao botao-principal botao-bloco">Entrar</button>
-  </form>
-  <p class="mensagem-estado erro" id="erro-gate"></p>
-</div>
-
+<header class="topo"><div class="topo-conteudo">
+<a href="/" class="marca"><img src="/logo.jpg" alt="STELANES" class="marca-logo">STELANES-COMÉRCIO, LDA</a>
+<div class="acoes-admin"><a href="/" class="link-carrinho">Ver loja</a><button id="terminar-sessao" type="button" class="botao botao-secundario">Terminar sessão</button></div>
+</div></header>
+<section class="gate-admin" id="gate-admin">
+<h1>Acesso restrito</h1><p>Introduza o código de administração para continuar.</p>
+<form id="form-gate" class="formulario"><div class="campo"><label for="campo-token">Código de administração</label><input type="password" id="campo-token" autocomplete="current-password" required></div>
+<label><input type="checkbox" id="manter-sessao"> Manter sessão iniciada</label>
+<button class="botao botao-principal" type="submit">Entrar</button></form><p id="erro-gate" class="mensagem-estado erro" role="alert"></p>
+</section>
 <main class="pagina-admin" id="painel-admin" hidden>
-
-  <div class="abas">
-    <button class="aba-botao ativa" data-aba="produtos">Produtos</button>
-    <button class="aba-botao" data-aba="pedidos">Pedidos</button>
-    <button class="aba-botao" data-aba="loja">Dados da loja</button>
-  </div>
-
-  <section id="aba-produtos">
-    <div class="cartao-admin">
-      <h2 style="font-family: var(--fonte-display); margin-top:0;">Novo produto</h2>
-      <form id="form-produto" class="formulario">
-        <div class="linha-form">
-          <div class="campo">
-            <label for="produto-nome">Nome</label>
-            <input id="produto-nome" required>
-          </div>
-          <div class="campo">
-            <label for="produto-preco">Preço (Kz)</label>
-            <input id="produto-preco" type="number" min="0" step="1" required>
-          </div>
-        </div>
-        <div class="linha-form">
-          <div class="campo">
-            <label for="produto-estoque">Estoque</label>
-            <input id="produto-estoque" type="number" min="0" step="1" value="1">
-          </div>
-          <div class="campo">
-            <label for="produto-imagem">URL da imagem (opcional)</label>
-            <input id="produto-imagem" type="url" placeholder="https://…">
-          </div>
-        </div>
-        <div class="campo">
-          <label for="produto-descricao">Descrição</label>
-          <textarea id="produto-descricao"></textarea>
-        </div>
-        <button type="submit" class="botao botao-principal">Adicionar produto</button>
-        <p class="mensagem-estado" id="mensagem-produto"></p>
-      </form>
-    </div>
-
-    <table class="tabela">
-      <thead>
-        <tr><th>Nome</th><th>Preço</th><th>Estoque</th><th></th></tr>
-      </thead>
-      <tbody id="tabela-produtos"></tbody>
-    </table>
-  </section>
-
-  <section id="aba-pedidos" hidden>
-    <table class="tabela">
-      <thead>
-        <tr><th>Pedido</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Estado</th><th></th></tr>
-      </thead>
-      <tbody id="tabela-pedidos"></tbody>
-    </table>
-  </section>
-
-  <section id="aba-loja" hidden>
-    <div class="cartao-admin">
-      <h2 style="font-family: var(--fonte-display); margin-top:0;">Dados da loja</h2>
-      <form id="form-loja" class="formulario">
-        <div class="linha-form">
-          <div class="campo">
-            <label for="loja-nome">Nome da loja</label>
-            <input id="loja-nome" required>
-          </div>
-          <div class="campo">
-            <label for="loja-whatsapp">WhatsApp (código do país + número)</label>
-            <input id="loja-whatsapp" required>
-          </div>
-        </div>
-        <div class="campo">
-          <label for="loja-descricao">Descrição</label>
-          <textarea id="loja-descricao"></textarea>
-        </div>
-        <div class="linha-form">
-          <div class="campo">
-            <label for="loja-iban">IBAN</label>
-            <input id="loja-iban">
-          </div>
-          <div class="campo">
-            <label for="loja-mbway">Número MB Way</label>
-            <input id="loja-mbway">
-          </div>
-        </div>
-        <div class="campo">
-          <label for="loja-instrucoes">Instruções de pagamento</label>
-          <textarea id="loja-instrucoes"></textarea>
-        </div>
-        <button type="submit" class="botao botao-principal">Guardar alterações</button>
-        <p class="mensagem-estado" id="mensagem-loja"></p>
-      </form>
-    </div>
-  </section>
-
+<nav class="abas" aria-label="Secções administrativas">
+<button class="aba-botao ativa" data-aba="produtos" type="button">Produtos</button>
+<button class="aba-botao" data-aba="pedidos" type="button">Pedidos</button>
+<button class="aba-botao" data-aba="loja" type="button">Dados da loja</button>
+</nav>
+<section id="aba-produtos" data-seccao-admin><div class="cartao-admin"><h1>Produtos</h1><p>Edite os produtos existentes. O stock é apresentado apenas para consulta nesta versão.</p></div><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Produto</th><th>Preço</th><th>Stock</th><th>Disponibilidade</th><th>Acções</th></tr></thead><tbody id="tabela-produtos"></tbody></table></div></section>
+<section id="aba-pedidos" data-seccao-admin hidden><div class="cartao-admin"><h1>Pedidos recebidos</h1><p>Contacte o cliente pelo WhatsApp Business ou actualize o estado do pedido.</p></div><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pedido</th><th>Cliente</th><th>Artigos</th><th>Total</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="tabela-pedidos"></tbody></table></div></section>
+<section id="aba-loja" data-seccao-admin hidden><div class="cartao-admin"><h1>Dados da loja e pagamentos</h1>
+<form id="form-loja" class="formulario">
+<div class="linha-form"><div class="campo"><label for="loja-nome">Nome comercial</label><input id="loja-nome" required></div><div class="campo"><label for="loja-whatsapp">WhatsApp Business (código do país + número)</label><input id="loja-whatsapp" inputmode="tel"></div></div>
+<div class="campo"><label for="loja-descricao">Descrição</label><textarea id="loja-descricao" rows="3"></textarea></div>
+<div class="campo"><label for="loja-iban">IBAN</label><input id="loja-iban"></div>
+<div class="linha-form"><div class="campo"><label for="loja-kwik">Identificador KWiK</label><input id="loja-kwik"></div><div class="campo"><label for="loja-bai-directo">Identificador BAI Directo</label><input id="loja-bai-directo"></div><div class="campo"><label for="loja-paypay">Identificador PayPay</label><input id="loja-paypay"></div></div>
+<p>Preencha apenas os identificadores de pagamento que a empresa já possui. Não introduza dados fictícios.</p>
+<div class="campo"><label for="loja-instrucoes">Instruções de pagamento</label><textarea id="loja-instrucoes" rows="4"></textarea></div>
+<button type="submit" class="botao botao-principal">Guardar alterações</button><p id="mensagem-loja" class="mensagem-estado" role="status"></p>
+</form></div></section>
 </main>
-
-<script src="/app.js"></script>
-<script src="/admin.js"></script>
-</body>
-</html>
+<script src="/app.js"></script><script src="/admin.js"></script>
+</body></html>
