@@ -353,8 +353,16 @@ function renderizarCatalogo() {
     prioridadeCatalogo(a) - prioridadeCatalogo(b) ||
     String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
   );
-  const cuidadosPessoais = ordenarCatalogo(ordenados.filter(p => categoriaProduto(p) !== 'Outros produtos'));
-  const outrosProdutos = ordenarCatalogo(ordenados.filter(p => categoriaProduto(p) === 'Outros produtos'));
+  // A ordem comercial personalizada só se aplica ao modo padrão. Quando o cliente
+  // escolhe nome ou preço, respeitamos integralmente a ordenação seleccionada.
+  if (ordenacao === 'padrao') {
+    ordenados.sort((a, b) =>
+      prioridadeCatalogo(a) - prioridadeCatalogo(b) ||
+      String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
+    );
+  }
+  const cuidadosPessoais = ordenados.filter(p => categoriaProduto(p) !== 'Outros produtos');
+  const outrosProdutos = ordenados.filter(p => categoriaProduto(p) === 'Outros produtos');
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
   if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
