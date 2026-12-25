@@ -2225,3 +2225,49 @@ input::placeholder, textarea::placeholder { color: #899184; }
     padding: 7px 10px;
   }
 }
+
+
+/* Atalho fixo do WhatsApp Business — página inicial */
+.whatsapp-flutuante {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 11px 17px;
+  border: 2px solid rgba(255,255,255,.95);
+  border-radius: 999px;
+  background: #20c968;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 5px 22px rgba(0,0,0,.25);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.whatsapp-flutuante svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  fill: currentColor;
+}
+.whatsapp-flutuante:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0,0,0,.28);
+}
+.whatsapp-flutuante:focus-visible {
+  outline: 3px solid #0f1428;
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .whatsapp-flutuante {
+    right: 15px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    min-height: 54px;
+    padding: 10px 15px;
+  }
+}
