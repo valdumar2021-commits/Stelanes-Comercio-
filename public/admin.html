@@ -40,12 +40,12 @@
     <button type="button" id="terminar-sessao" class="acao-linha">Terminar sessão</button>
   </div>
   <div class="abas">
-    <button class="aba-botao ativa" data-aba="produtos">Produtos</button>
-    <button class="aba-botao" data-aba="pedidos">Pedidos</button>
-    <button class="aba-botao" data-aba="vendas">Vendas</button>
-    <button class="aba-botao" data-aba="caixa">Caixa</button>
-    <button class="aba-botao" data-aba="campanhas">Campanhas</button>
-    <button class="aba-botao" data-aba="loja">Dados da loja</button>
+    <button type="button" class="aba-botao ativa" data-aba="produtos" aria-controls="aba-produtos" onclick="mostrarSecaoAdmin(this.dataset.aba)">Produtos</button>
+    <button type="button" class="aba-botao" data-aba="pedidos" aria-controls="aba-pedidos" onclick="mostrarSecaoAdmin(this.dataset.aba)">Pedidos</button>
+    <button type="button" class="aba-botao" data-aba="vendas" aria-controls="aba-vendas" onclick="mostrarSecaoAdmin(this.dataset.aba)">Vendas</button>
+    <button type="button" class="aba-botao" data-aba="caixa" aria-controls="aba-caixa" onclick="mostrarSecaoAdmin(this.dataset.aba)">Caixa</button>
+    <button type="button" class="aba-botao" data-aba="campanhas" aria-controls="aba-campanhas" onclick="mostrarSecaoAdmin(this.dataset.aba)">Campanhas</button>
+    <button type="button" class="aba-botao" data-aba="loja" aria-controls="aba-loja" onclick="mostrarSecaoAdmin(this.dataset.aba)">Dados da loja</button>
   </div>
 
   <section id="aba-produtos" data-seccao-admin>
@@ -203,7 +203,18 @@
 
 </main>
 
-<script src="/app.js?v=admin-tabs-fix-20261225-2"></script>
-<script src="/admin.js?v=admin-tabs-fix-20261225-2"></script>
+<style>
+[data-seccao-admin][hidden], section[hidden] { display: none !important; }
+.abas { display:flex; gap:8px; overflow-x:auto; white-space:nowrap; }
+.aba-botao { flex:0 0 auto; }
+</style>
+<script>
+function mostrarSecaoAdmin(nome) {
+  document.querySelectorAll('[data-seccao-admin]').forEach(function(secao) { secao.hidden = secao.id !== 'aba-' + nome; });
+  document.querySelectorAll('.aba-botao').forEach(function(botao) { var activo = botao.dataset.aba === nome; botao.classList.toggle('ativa', activo); botao.setAttribute('aria-selected', String(activo)); });
+}
+</script>
+<script src="/app.js?v=admin-tabs-fix-20261225-3"></script>
+<script src="/admin.js?v=admin-tabs-fix-20261225-3"></script>
 </body>
 </html>
