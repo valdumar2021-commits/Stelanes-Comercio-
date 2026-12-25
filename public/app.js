@@ -334,20 +334,21 @@ function renderizarCatalogo() {
   } else if (ordenacao === 'preco-desc') {
     ordenados.sort((a, b) => Number(b.preco || 0) - Number(a.preco || 0));
   }
-  // Ordem comercial transversal à disponibilidade: os cuidados pessoais
-  // aparecem primeiro, mantendo em cada cartão a etiqueta real de stock/encomenda.
-  const prioridadeCatalogo = produto => ({
-    'ST-010': 0, // Niacinamida
-    'ST-003': 1, // Gel Anti-Acne
-    'ST-004': 2, // Sabonete Natural
-    'ST-005': 3, // Pasta de dentes
-    'ST-006': 4, // Creme de mãos e pés
-    'ST-009': 5, // Creme para a próstata
-    'ST-002': 6, // Pijamas
-    'ST-007': 7, // Afiador de facas
-    'ST-008': 8, // Escova
-    'ST-001': 9  // Dual Port
-  }[String(produto.sku || '').toUpperCase()] ?? 99);
+  // Ordem comercial fixa por nome: não depende de SKU nem da ordem recebida da base de dados.
+  const prioridadeCatalogo = produto => {
+    const nome = String(produto.nome || '').toLocaleLowerCase('pt-PT');
+    if (/niacinamida/.test(nome)) return 0;
+    if (/gel.*acne|anti.?acne|removedor de acne/.test(nome)) return 1;
+    if (/sabonete/.test(nome)) return 2;
+    if (/pasta de dentes|dent[ií]fric/.test(nome)) return 3;
+    if (/creme.*(m[aã]os|p[eé]s)|m[aã]os e p[eé]s/.test(nome)) return 4;
+    if (/pr[oó]stata/.test(nome)) return 5;
+    if (/pijama/.test(nome)) return 6;
+    if (/afiador/.test(nome)) return 7;
+    if (/escova.*(t[eé]nis|sapatos)/.test(nome)) return 8;
+    if (/dual.?port|hub usb/.test(nome)) return 9;
+    return 99;
+  };
   const ordenarCatalogo = lista => lista.sort((a, b) =>
     prioridadeCatalogo(a) - prioridadeCatalogo(b) ||
     String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
