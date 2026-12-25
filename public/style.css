@@ -2332,3 +2332,26 @@ input::placeholder, textarea::placeholder { color: #899184; }
     object-position: center;
   }
 }
+
+
+/* STELANES — imagens dos destaques sem caixa fixa nem redução lateral */
+@media (max-width: 700px) {
+  #carousel-destaques .banner-visual {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+    overflow: visible;
+    padding: 0;
+  }
+  #carousel-destaques .banner-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    object-fit: initial;
+    object-position: center;
+  }
+}
