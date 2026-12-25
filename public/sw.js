@@ -1,4 +1,4 @@
-const CACHE = 'stelanes-emporio-v27';
+const CACHE = 'stelanes-emporio-v27-hero1';
 const FICHEIROS_BASE = [
   '/',
   '/style.css?v=catalogo-uniforme-20261225-7',
