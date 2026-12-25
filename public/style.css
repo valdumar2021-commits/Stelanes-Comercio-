@@ -2347,3 +2347,17 @@ input::placeholder, textarea::placeholder { color: #899184; }
     min-height: 0;
   }
 }
+
+
+/* STELANES — cartões mais compactos e fotografias proporcionais em todos os ecrãs */
+#catalogo #grelha-produtos .grupo-catalogo > .seccao-titulo { margin-bottom: 6px; }
+#catalogo #grelha-produtos .grupo-catalogo > p { margin-bottom: 12px; }
+#catalogo #grelha-produtos .cartao-produto-imagem { aspect-ratio: 4 / 3 !important; }
+#catalogo #grelha-produtos .cartao-produto-corpo { padding: 12px; gap: 6px; }
+#catalogo #grelha-produtos .acoes-cartao { gap: 6px; padding-top: 4px; }
+#catalogo #grelha-produtos .acoes-cartao .botao { min-height: 42px; }
+@media (max-width: 700px) {
+  #catalogo #grelha-produtos .cartao-produto-imagem { aspect-ratio: 4 / 3 !important; padding: 10px !important; }
+  #catalogo #grelha-produtos .cartao-produto-corpo { padding: 11px 12px; gap: 6px; }
+  #catalogo #grelha-produtos .grupo-catalogo > p { margin-bottom: 10px; }
+}
