@@ -151,4 +151,78 @@ porId('form-loja').addEventListener('submit',async e=>{
     m.textContent='Dados da loja guardados.';m.className='mensagem-estado sucesso';
   }catch(err){m.textContent=err.message;m.className='mensagem-estado erro';}
 });
+
+/* Secções operacionais: vendas, caixa e campanhas */
+const hojeISO=()=>new Date().toLocaleDateString('en-CA');
+const chaveOperacao=()=>crypto.randomUUID();
+async function carregarProdutosSelect(){
+ const r=await fetch('/api/produtos',{cache:'no-store'});if(!r.ok)throw new Error('Falha ao carregar produtos.');
+ const produtos=await r.json();
+ const select=porId('venda-produto');select.replaceChildren();
+ produtos.forEach(p=>{const o=new Option(p.nome+' — '+kz(p.preco),p.id);select.add(o);});
+}
+async function carregarVendasAdmin(){
+ const r=await pedidoAutenticado('/api/vendas');if(!r.ok)throw new Error('Falha ao consultar vendas.');
+ const vendas=await r.json(),tbody=porId('tabela-vendas');tbody.replaceChildren();
+ let total=0,recebido=0,saldo=0;
+ vendas.forEach(v=>{total+=Number(v.total)||0;recebido+=Number(v.recebido)||0;saldo+=Number(v.saldo)||0;
+  const tr=document.createElement('tr');[v.numero||v.id,String(v.data||'').slice(0,10),(v.itens||[]).map(i=>i.quantidade+' × '+i.nome).join(', '),kz(v.total),kz(v.recebido),kz(v.saldo)].forEach(x=>tr.appendChild(texto('td',x)));tbody.appendChild(tr);
+ });
+ if(!vendas.length){const tr=document.createElement('tr'),td=texto('td','Ainda não existem vendas registadas.');td.colSpan=6;tr.appendChild(td);tbody.appendChild(tr);}
+ porId('resumo-vendas').textContent='Total: '+kz(total)+' | Recebido: '+kz(recebido)+' | Em falta: '+kz(saldo);
+ const sel=porId('recebimento-venda');sel.replaceChildren();
+ vendas.filter(v=>Number(v.saldo)>0).forEach(v=>sel.add(new Option('Venda '+(v.numero||v.id)+' — em falta '+kz(v.saldo),v.id)));
+}
+async function carregarCaixaAdmin(){
+ const r=await pedidoAutenticado('/api/caixa');if(!r.ok)throw new Error('Falha ao consultar caixa.');
+ const mov=await r.json(),tbody=porId('tabela-caixa');tbody.replaceChildren();let entradas=0,saidas=0;
+ mov.forEach(m=>{const valor=Number(m.valor)||0;if(m.tipo==='entrada')entradas+=valor;else saidas+=valor;
+  const tr=document.createElement('tr');[String(m.data||'').slice(0,10),m.tipo,m.categoria,m.descricao,kz(valor),m.metodo].forEach(x=>tr.appendChild(texto('td',x)));tbody.appendChild(tr);
+ });
+ if(!mov.length){const tr=document.createElement('tr'),td=texto('td','Ainda não existem movimentos de caixa.');td.colSpan=6;tr.appendChild(td);tbody.appendChild(tr);}
+ porId('resumo-caixa').textContent='Entradas registadas: '+kz(entradas)+' | Saídas registadas: '+kz(saidas)+' | Saldo dos movimentos: '+kz(entradas-saidas);
+}
+async function carregarCampanhasAdmin(){
+ const r=await fetch('/api/loja',{cache:'no-store'});if(!r.ok)throw new Error('Falha ao carregar campanhas.');
+ const loja=await r.json(),lista=Array.isArray(loja.campanhas)?loja.campanhas:[];
+ for(let i=1;i<=3;i++){const c=lista[i-1]||{};for(const [campo,chave] of [['etiqueta','etiqueta'],['titulo','titulo'],['texto','texto'],['botao','botao']])porId('campanha-'+i+'-'+campo).value=c[chave]||'';}
+}
+async function abrirSecaoAdmin(nome){
+ try{
+  if(nome==='vendas'){await carregarProdutosSelect();await carregarVendasAdmin();}
+  if(nome==='caixa')await carregarCaixaAdmin();
+  if(nome==='campanhas')await carregarCampanhasAdmin();
+  if(nome==='pedidos')await carregarPedidosAdmin();
+  if(nome==='loja')await carregarLojaAdmin();
+ }catch(e){const sec=porId('aba-'+nome);let aviso=sec.querySelector('[data-erro-seccao]');if(!aviso){aviso=texto('p','','mensagem-estado erro');aviso.dataset.erroSeccao='1';sec.prepend(aviso);}aviso.textContent=e.message||'Não foi possível carregar esta secção.';}
+}
+document.querySelectorAll('.aba-botao').forEach(botao=>botao.addEventListener('click',()=>abrirSecaoAdmin(botao.dataset.aba)));
+porId('form-venda').addEventListener('submit',async e=>{
+ e.preventDefault();const m=porId('mensagem-venda');m.textContent='A registar…';
+ try{const r=await pedidoAutenticado('/api/vendas',{method:'POST',body:JSON.stringify({request_key:chaveOperacao(),itens:[{produtoId:porId('venda-produto').value,quantidade:Number(porId('venda-quantidade').value)}],valorRecebido:Number(porId('venda-recebido').value),meioPagamento:porId('venda-meio').value,data:porId('venda-data').value,notas:porId('venda-notas').value})});const d=await r.json();if(!r.ok)throw new Error(d.erro||'Falha ao registar venda.');m.textContent='Venda registada com sucesso.';e.target.reset();porId('venda-quantidade').value=1;porId('venda-recebido').value=0;await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin(),carregarProdutosAdmin()]);}
+ catch(err){m.textContent=err.message;}
+});
+porId('form-venda-historica').addEventListener('submit',async e=>{
+ e.preventDefault();const m=porId('mensagem-venda-historica');m.textContent='A guardar…';
+ try{const r=await pedidoAutenticado('/api/vendas/historicas',{method:'POST',body:JSON.stringify({request_key:chaveOperacao(),itens:[{nome:porId('historica-produto').value,quantidade:Number(porId('historica-quantidade').value),preco:Number(porId('historica-preco').value)}],valorRecebido:Number(porId('historica-recebido').value),data:porId('historica-data').value,meioPagamento:porId('historica-meio').value,notas:porId('historica-notas').value})});const d=await r.json();if(!r.ok)throw new Error(d.erro||'Falha ao guardar venda histórica.');m.textContent='Venda histórica registada.';e.target.reset();await carregarVendasAdmin();}
+ catch(err){m.textContent=err.message;}
+});
+porId('form-despesa').addEventListener('submit',async e=>{
+ e.preventDefault();const m=porId('mensagem-despesa');m.textContent='A registar…';
+ try{const r=await pedidoAutenticado('/api/caixa',{method:'POST',body:JSON.stringify({request_key:chaveOperacao(),data:porId('despesa-data').value,categoria:porId('despesa-categoria').value,valor:Number(porId('despesa-valor').value),meioPagamento:porId('despesa-meio').value,descricao:porId('despesa-descricao').value})});const d=await r.json();if(!r.ok)throw new Error(d.erro||'Falha ao registar saída.');m.textContent='Saída registada.';e.target.reset();await carregarCaixaAdmin();}
+ catch(err){m.textContent=err.message;}
+});
+porId('form-recebimento').addEventListener('submit',async e=>{
+ e.preventDefault();const m=porId('mensagem-recebimento');m.textContent='A registar…';
+ try{const id=porId('recebimento-venda').value;if(!id)throw new Error('Não há vendas com saldo em falta.');const r=await pedidoAutenticado('/api/vendas/'+encodeURIComponent(id)+'/recebimentos',{method:'POST',body:JSON.stringify({request_key:chaveOperacao(),valor:Number(porId('recebimento-valor').value),meioPagamento:porId('recebimento-meio').value,data:hojeISO()})});const d=await r.json();if(!r.ok)throw new Error(d.erro||'Falha ao registar recebimento.');m.textContent='Recebimento registado.';e.target.reset();await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin()]);}
+ catch(err){m.textContent=err.message;}
+});
+porId('form-campanhas').addEventListener('submit',async e=>{
+ e.preventDefault();const m=porId('mensagem-campanhas');m.textContent='A guardar…';
+ try{const lr=await fetch('/api/loja',{cache:'no-store'});if(!lr.ok)throw new Error('Falha ao ler dados da loja.');const loja=await lr.json();const campanhas=[];
+ for(let i=1;i<=3;i++){const c={};for(const campo of ['etiqueta','titulo','texto','botao'])c[campo]=porId('campanha-'+i+'-'+campo).value.trim();if(c.titulo||c.texto||c.etiqueta)campanhas.push(c);}
+ loja.campanhas=campanhas;const r=await pedidoAutenticado('/api/loja',{method:'PUT',body:JSON.stringify(loja)});if(!r.ok)throw new Error('Não foi possível guardar campanhas.');m.textContent='Campanhas guardadas. Actualize a página inicial para confirmar.';}
+ catch(err){m.textContent=err.message;}
+});
+
 document.addEventListener('DOMContentLoaded',async()=>{if(await validarSessao())await entrarNoPainel();});
