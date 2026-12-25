@@ -2230,34 +2230,36 @@ input::placeholder, textarea::placeholder { color: #899184; }
 /* Atalho fixo do WhatsApp Business — página inicial */
 .whatsapp-flutuante {
   position: fixed;
-  right: max(18px, env(safe-area-inset-right));
+  right: max(16px, env(safe-area-inset-right));
   bottom: max(18px, env(safe-area-inset-bottom));
   z-index: 1000;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  min-height: 56px;
-  padding: 11px 17px;
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  min-height: 54px;
+  padding: 0;
   border: 2px solid rgba(255,255,255,.95);
-  border-radius: 999px;
+  border-radius: 50%;
   background: #20c968;
   color: #fff;
-  font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 5px 22px rgba(0,0,0,.25);
+  box-shadow: 0 4px 16px rgba(0,0,0,.22);
   transition: transform .18s ease, box-shadow .18s ease;
 }
+.whatsapp-flutuante span { display: none; }
 .whatsapp-flutuante svg {
   display: block;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
   fill: currentColor;
 }
 .whatsapp-flutuante:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0,0,0,.28);
+  box-shadow: 0 7px 20px rgba(0,0,0,.26);
 }
 .whatsapp-flutuante:focus-visible {
   outline: 3px solid #0f1428;
@@ -2265,9 +2267,12 @@ input::placeholder, textarea::placeholder { color: #899184; }
 }
 @media (max-width: 520px) {
   .whatsapp-flutuante {
-    right: 15px;
+    right: 14px;
     bottom: max(16px, env(safe-area-inset-bottom));
-    min-height: 54px;
-    padding: 10px 15px;
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    min-height: 50px;
   }
+  .whatsapp-flutuante svg { width: 27px; height: 27px; flex-basis: 27px; }
 }
