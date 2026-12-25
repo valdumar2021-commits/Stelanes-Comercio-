@@ -368,10 +368,10 @@ async function carregarCatalogo() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   atualizarContagemCarrinho();
-  carregarDadosLoja();
-  carregarCatalogo();
+  await carregarDadosLoja();
+  await carregarCatalogo();
   iniciarCarrosselDestaques();
   document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
   document.getElementById('filtro-categoria')?.addEventListener('change', () => {
