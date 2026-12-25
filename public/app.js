@@ -334,10 +334,8 @@ function renderizarCatalogo() {
   } else if (ordenacao === 'preco-desc') {
     ordenados.sort((a, b) => Number(b.preco || 0) - Number(a.preco || 0));
   }
-  const stock = ordenados.filter(p => estadoProduto(p) === 'stock');
-  const encomenda = ordenados.filter(p => estadoProduto(p) === 'encomenda');
-  // Ordem comercial do catálogo: cuidados pessoais antes de pijamas e utensílios.
-  // A Niacinamida lidera a secção "Por encomenda", sem alterar o seu estado em trânsito.
+  // Ordem comercial transversal à disponibilidade: os cuidados pessoais
+  // aparecem primeiro, mantendo em cada cartão a etiqueta real de stock/encomenda.
   const prioridadeCatalogo = produto => ({
     'ST-010': 0, // Niacinamida
     'ST-003': 1, // Gel Anti-Acne
@@ -354,16 +352,16 @@ function renderizarCatalogo() {
     prioridadeCatalogo(a) - prioridadeCatalogo(b) ||
     String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
   );
-  ordenarCatalogo(stock);
-  ordenarCatalogo(encomenda);
+  const cuidadosPessoais = ordenarCatalogo(ordenados.filter(p => categoriaProduto(p) !== 'Outros produtos'));
+  const outrosProdutos = ordenarCatalogo(ordenados.filter(p => categoriaProduto(p) === 'Outros produtos'));
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
   if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
   const resultado = document.getElementById('resultado-filtros');
   if (resultado) resultado.textContent = termo || categoria !== 'todas' || disponibilidade !== 'todas' ? `${filtrados.length} resultado(s) encontrado(s)` : 'Explore os produtos disponíveis e por encomenda.';
   const grupos = [
-    {titulo:'Disponível em stock', descricao:'Produtos disponíveis para compra imediata.', produtos:stock},
-    {titulo:'Por encomenda', descricao:'Solicite estes produtos. A disponibilidade e o prazo serão confirmados pela nossa equipa.', produtos:encomenda}
+    {titulo:'Cuidados pessoais', descricao:'Produtos para os cuidados da pele, cabelo, corpo e higiene pessoal.', produtos:cuidadosPessoais},
+    {titulo:'Outros produtos', descricao:'Utensílios, acessórios e restantes artigos.', produtos:outrosProdutos}
   ];
   grupos.forEach(grupo => {
     if (!grupo.produtos.length) return;
