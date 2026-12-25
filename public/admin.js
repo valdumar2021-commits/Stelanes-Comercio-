@@ -197,7 +197,7 @@ async function abrirSecaoAdmin(nome){
  }catch(e){const sec=porId('aba-'+nome);let aviso=sec.querySelector('[data-erro-seccao]');if(!aviso){aviso=texto('p','','mensagem-estado erro');aviso.dataset.erroSeccao='1';sec.prepend(aviso);}aviso.textContent=e.message||'Não foi possível carregar esta secção.';}
 }
 document.querySelectorAll('.aba-botao').forEach(botao=>botao.addEventListener('click',()=>abrirSecaoAdmin(botao.dataset.aba)));
-porId('form-venda').addEventListener('submit',async e=>{
+porId('form-venda')?.addEventListener('submit',async e=>{
  e.preventDefault();const m=porId('mensagem-venda');m.textContent='A registar…';
  try{const r=await pedidoAutenticado('/api/vendas',{method:'POST',body:JSON.stringify({request_key:chaveOperacao(),itens:[{produtoId:porId('venda-produto').value,quantidade:Number(porId('venda-quantidade').value)}],valorRecebido:Number(porId('venda-recebido').value),meioPagamento:porId('venda-meio').value,data:porId('venda-data').value,notas:porId('venda-notas').value})});const d=await r.json();if(!r.ok)throw new Error(d.erro||'Falha ao registar venda.');m.textContent='Venda registada com sucesso.';e.target.reset();porId('venda-quantidade').value=1;porId('venda-recebido').value=0;await Promise.all([carregarVendasAdmin(),carregarCaixaAdmin(),carregarProdutosAdmin()]);}
  catch(err){m.textContent=err.message;}
