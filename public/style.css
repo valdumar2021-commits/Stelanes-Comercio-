@@ -1677,91 +1677,602 @@ input::placeholder, textarea::placeholder { color: #899184; }
 }
 
 
-/* STELANES | Refinamento mobile: cartões uniformes e fotografias compactas */
-@media (max-width: 700px) {
+
+
+/* =========================================================
+   STELANES — Sistema responsivo consolidado
+   Catálogo, fotografias e campanhas
+   ========================================================= */
+
+/* Cartões consistentes em todos os tamanhos */
+.grupo-catalogo .grelha-produtos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+.grupo-catalogo .cartao-produto {
+  min-width: 0;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--cor-superficie);
+  box-shadow: 0 6px 22px rgba(52, 61, 50, .055);
+}
+.grupo-catalogo .cartao-produto-imagem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  padding: 12px;
+  background: #F0F1E9;
+}
+.grupo-catalogo .cartao-produto-imagem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 0;
+  margin: 0;
+}
+.grupo-catalogo .cartao-produto-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 16px;
+}
+.grupo-catalogo .cartao-produto-corpo h3 {
+  font-size: 1.04rem;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+.grupo-catalogo .etiqueta-estado {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 6px 11px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie-alt);
+  color: var(--cor-accent);
+  font-size: .74rem;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: normal;
+}
+.grupo-catalogo .preco {
+  margin-top: 2px;
+  font-size: 1.05rem;
+}
+.grupo-catalogo .acoes-cartao {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 5px;
+}
+.grupo-catalogo .acoes-cartao .botao {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Carrossel: apenas um slide visível, com transição e imagem completa */
+#carousel-destaques .banner-slide { display: none; }
+#carousel-destaques .banner-slide.is-active { display: grid; }
+#carousel-destaques .banner-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--cor-superficie-alt);
+}
+#carousel-destaques .banner-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 270px;
+  object-fit: contain;
+  object-position: center;
+  animation: none;
+}
+
+/* Navegação e áreas de conteúdo com melhor ritmo */
+.atalhos-categorias-lista {
+  scrollbar-width: thin;
+  scrollbar-color: #A8B5A0 transparent;
+}
+.atalho-categoria {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.seccao, .atalhos-categorias, .campanha-carousel {
+  scroll-margin-top: 100px;
+}
+
+/* Tablet */
+@media (min-width: 701px) and (max-width: 1024px) {
   .grupo-catalogo .grelha-produtos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
   }
-
-  .grupo-catalogo .cartao-produto {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .grupo-catalogo .cartao-produto-imagem {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    max-height: 132px;
-    min-height: 0;
-  }
-
-  .grupo-catalogo .cartao-produto-imagem img {
-    width: 100%;
-    height: 100%;
-    max-height: 132px;
-    object-fit: contain;
-    padding: 8px;
-  }
-
-  .grupo-catalogo .grelha-produtos > .cartao-produto:last-child:nth-child(odd) {
-    grid-column: auto;
-    width: 100%;
-    justify-self: stretch;
-  }
-
-  .grupo-catalogo .cartao-produto-corpo {
-    padding: 11px;
-    gap: 8px;
-  }
-
-  .grupo-catalogo .cartao-produto-corpo h3 {
-    font-size: .94rem;
-    line-height: 1.3;
-  }
-
-  .grupo-catalogo .categoria-produto {
-    font-size: .68rem;
-    line-height: 1.35;
-  }
-
-  .grupo-catalogo .etiqueta-estado {
-    max-width: 100%;
-    padding: 5px 8px;
-    font-size: .67rem;
-    white-space: normal;
-  }
-
-  .grupo-catalogo .preco {
-    font-size: .92rem;
-  }
-
-  .grupo-catalogo .acoes-cartao {
-    gap: 7px;
-  }
-
-  .grupo-catalogo .acoes-cartao .botao {
-    min-height: 40px;
-    padding: 8px 7px;
-    font-size: .75rem;
-    line-height: 1.25;
-  }
-
-  .banner-visual,
-  .banner-image {
-    height: 140px;
-    min-height: 140px;
+  #carousel-destaques .banner-slide {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
   }
 }
 
-@media (max-width: 359px) {
-  .grupo-catalogo .grelha-produtos {
-    grid-template-columns: minmax(0, 1fr);
+/* Telemóveis */
+@media (max-width: 700px) {
+  .topo-conteudo {
+    gap: 10px;
+  }
+  .marca {
+    min-width: 0;
+    font-size: clamp(1.2rem, 5vw, 1.65rem);
+    line-height: 1.25;
+  }
+  .marca-logo {
+    flex: 0 0 auto;
+  }
+  .link-carrinho {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    font-size: .95rem;
   }
 
-  .grupo-catalogo .cartao-produto-imagem,
-  .grupo-catalogo .cartao-produto-imagem img {
-    max-height: 150px;
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 32px 18px 28px;
   }
+  .hero h1 {
+    font-size: clamp(2rem, 8vw, 2.65rem);
+    line-height: 1.08;
+  }
+  .hero p {
+    font-size: .98rem;
+    line-height: 1.55;
+  }
+  .hero-acoes .botao {
+    min-height: 44px;
+  }
+
+  .campanha-carousel {
+    margin-bottom: 32px;
+  }
+  #carousel-destaques {
+    border-radius: 20px;
+  }
+  #carousel-destaques .banner-slide {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  #carousel-destaques .banner-copy {
+    gap: 10px;
+    padding: 20px 20px 18px;
+  }
+  #carousel-destaques .banner-eyebrow {
+    font-size: .66rem;
+    letter-spacing: .1em;
+  }
+  #carousel-destaques .banner-copy h2 {
+    max-width: 23ch;
+    font-size: clamp(1.45rem, 6.5vw, 1.9rem);
+    line-height: 1.14;
+  }
+  #carousel-destaques .banner-copy p {
+    font-size: .94rem;
+    line-height: 1.5;
+  }
+  #carousel-destaques .banner-copy .botao {
+    min-height: 44px;
+    margin-top: 2px;
+  }
+  #carousel-destaques .banner-visual {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+  #carousel-destaques .banner-image {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    object-fit: contain;
+  }
+  .carousel-toolbar {
+    padding-top: 12px;
+  }
+
+  .atalhos-categorias {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .atalhos-categorias-titulo h2 {
+    font-size: clamp(1.65rem, 7vw, 2.1rem);
+  }
+  .atalhos-categorias-lista {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 2px 1px 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .atalho-categoria {
+    padding: 11px 17px;
+    font-size: .9rem;
+  }
+
+  #grelha-produtos .grupo-catalogo > .grelha-produtos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 13px;
+  }
+  #grelha-produtos .cartao-produto {
+    width: 100%;
+    min-width: 0;
+    border-radius: 15px;
+  }
+  #grelha-produtos .cartao-produto-imagem {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    padding: 8px;
+  }
+  #grelha-produtos .cartao-produto-imagem img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  #grelha-produtos .cartao-produto-corpo {
+    gap: 8px;
+    padding: 12px;
+  }
+  #grelha-produtos .cartao-produto-corpo h3 {
+    font-size: .96rem;
+    line-height: 1.25;
+  }
+  #grelha-produtos .categoria-produto {
+    font-size: .72rem;
+    line-height: 1.35;
+  }
+  #grelha-produtos .etiqueta-estado {
+    padding: 5px 8px;
+    font-size: .66rem;
+  }
+  #grelha-produtos .preco {
+    font-size: .94rem;
+  }
+  #grelha-produtos .acoes-cartao {
+    gap: 7px;
+  }
+  #grelha-produtos .acoes-cartao .botao {
+    min-height: 42px;
+    padding: 8px 6px;
+    font-size: .75rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .filtros-catalogo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .filtros-catalogo input,
+  .filtros-catalogo select {
+    min-height: 44px;
+  }
+  .passos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Telemóveis muito estreitos: uma coluna para manter legibilidade */
+@media (max-width: 370px) {
+  #grelha-produtos .grupo-catalogo > .grelha-produtos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #grelha-produtos .cartao-produto-imagem {
+    aspect-ratio: 5 / 4;
+  }
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 14px;
+  }
+}
+
+/* Acessibilidade: respeitar quem prefere menos movimento */
+@media (prefers-reduced-motion: reduce) {
+  #carousel-destaques .banner-slide.is-active {
+    animation: none;
+  }
+}
+
+
+/* STELANES — cartões mais compactos sem alterar a fotografia */
+@media (max-width: 700px) {
+  #grelha-produtos .cartao-produto-imagem {
+    aspect-ratio: 5 / 4;
+    padding: 6px;
+  }
+  #grelha-produtos .cartao-produto-imagem img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 11px 13px 13px;
+    gap: 7px;
+  }
+  #grelha-produtos .acoes-cartao {
+    gap: 7px;
+    padding-top: 2px;
+  }
+}
+
+
+/* STELANES — reduzir a moldura do cartão, preservando a dimensão visual da foto */
+@media (max-width: 700px) {
+  #grelha-produtos .grupo-catalogo > .grelha-produtos {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  #grelha-produtos .cartao-produto {
+    width: 100%;
+    max-width: 540px;
+    margin-inline: auto;
+  }
+
+  #grelha-produtos .cartao-produto-imagem {
+    width: 100%;
+    height: min(450px, 100vw);
+    aspect-ratio: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #grelha-produtos .cartao-produto-imagem img {
+    width: min(100%, 450px);
+    height: 100%;
+    max-height: 450px;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 10px 13px 12px;
+    gap: 6px;
+  }
+}
+@media (max-width: 390px) {
+  #grelha-produtos .cartao-produto-imagem {
+    height: calc(100vw - 36px);
+  }
+}
+
+
+/* STELANES — cartão mais estreito; fotografia preservada */
+@media (max-width: 700px) {
+  #grelha-produtos .grupo-catalogo > .grelha-produtos {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  #grelha-produtos .cartao-produto {
+    width: min(100%, 480px);
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  #grelha-produtos .cartao-produto-imagem {
+    width: 100%;
+    height: 450px;
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #grelha-produtos .cartao-produto-imagem img {
+    width: min(100%, 450px);
+    height: 450px;
+    max-height: 450px;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 10px 13px 12px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  #grelha-produtos .cartao-produto {
+    width: 100%;
+    max-width: 450px;
+  }
+  #grelha-produtos .cartao-produto-imagem {
+    height: min(450px, calc(100vw - 48px));
+  }
+  #grelha-produtos .cartao-produto-imagem img {
+    height: 100%;
+    max-height: 100%;
+  }
+}
+
+
+/* STELANES — afinação final mobile: cabeçalho compacto e cartões equilibrados */
+@media (max-width: 700px) {
+  .topo-conteudo {
+    min-height: 0;
+    gap: 10px;
+    padding: 9px 16px;
+  }
+  .marca {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 58%;
+    gap: 9px;
+    font-size: clamp(1.05rem, 4.2vw, 1.28rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+  .marca-logo {
+    width: 34px;
+    height: 34px;
+  }
+  .link-carrinho {
+    gap: 7px;
+    padding: 8px 12px;
+    font-size: .92rem;
+    white-space: nowrap;
+  }
+  .contagem-carrinho {
+    min-width: 20px;
+    height: 20px;
+  }
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 9px 12px 10px;
+    gap: 5px;
+  }
+  #grelha-produtos .acoes-cartao {
+    gap: 6px;
+    padding-top: 1px;
+  }
+  #grelha-produtos .acoes-cartao .botao {
+    min-height: 40px;
+  }
+}
+
+
+/* Wordmark STELANES: leitura contínua e símbolo integrado */
+.marca-wordmark {
+  display: block;
+  width: clamp(190px, 30vw, 260px);
+  height: auto;
+  flex: 0 1 auto;
+  overflow: visible;
+}
+@media (max-width: 700px) {
+  .marca {
+    max-width: none;
+    flex: 1 1 auto;
+    gap: 0;
+  }
+  .marca-wordmark {
+    width: clamp(190px, 56vw, 245px);
+    max-width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .marca-wordmark {
+    width: min(52vw, 205px);
+  }
+  .link-carrinho {
+    padding-inline: 9px;
+    font-size: .86rem;
+  }
+}
+
+
+/* STELANES — acabamento dos cartões mobile, sem alterar a fotografia */
+@media (max-width: 700px) {
+  #grelha-produtos .cartao-produto {
+    border-radius: 14px;
+  }
+  #grelha-produtos .cartao-produto-corpo {
+    padding: 8px 11px 10px;
+    gap: 4px;
+  }
+  #grelha-produtos .etiqueta-estado {
+    align-self: flex-start;
+    padding: 4px 8px;
+    line-height: 1.2;
+  }
+  #grelha-produtos .categoria-produto {
+    line-height: 1.25;
+  }
+  #grelha-produtos .cartao-produto-corpo h3 {
+    line-height: 1.2;
+    margin: 1px 0 0;
+  }
+  #grelha-produtos .preco {
+    line-height: 1.25;
+    margin-top: 1px;
+  }
+  #grelha-produtos .acoes-cartao {
+    gap: 5px;
+    margin-top: 2px;
+    padding-top: 0;
+  }
+  #grelha-produtos .acoes-cartao .botao {
+    min-height: 38px;
+    padding: 7px 10px;
+  }
+}
+
+
+/* Atalho fixo do WhatsApp Business — página inicial */
+.whatsapp-flutuante {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  min-height: 54px;
+  padding: 0;
+  border: 2px solid rgba(255,255,255,.95);
+  border-radius: 50%;
+  background: #20c968;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,.22);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.whatsapp-flutuante span { display: none; }
+.whatsapp-flutuante svg {
+  display: block;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  fill: currentColor;
+}
+.whatsapp-flutuante:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(0,0,0,.26);
+}
+.whatsapp-flutuante:focus-visible {
+  outline: 3px solid #0f1428;
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .whatsapp-flutuante {
+    right: 14px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    min-height: 50px;
+  }
+  .whatsapp-flutuante svg { width: 27px; height: 27px; flex-basis: 27px; }
 }
