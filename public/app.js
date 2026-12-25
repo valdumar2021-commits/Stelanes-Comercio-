@@ -31,6 +31,7 @@ async function carregarDadosLoja() {
     const resposta = await fetch('/api/loja');
     if (!resposta.ok) throw new Error('Falha ao carregar dados da loja');
     const loja = await resposta.json();
+    window.stelanesLoja = loja;
     document.querySelectorAll('#rodape-nome').forEach((el) => { el.textContent = loja.nome || ''; });
     document.querySelectorAll('#rodape-whatsapp').forEach((el) => {
       if (loja.whatsapp) el.href = `https://wa.me/${loja.whatsapp}`;
@@ -192,7 +193,18 @@ function criarCartaoProduto(produto) {
     adicionar.disabled = true;
     window.setTimeout(() => { adicionar.textContent = original; adicionar.disabled = false; }, 1200);
   });
-  acoes.append(detalhes, adicionar);
+  const pedirWhatsApp = criarElemento('a', 'botao botao-secundario botao-bloco', 'Pedir pelo WhatsApp');
+  const telefoneLoja = String(window.stelanesLoja?.whatsapp || '').replace(/\\D/g, '');
+  if (telefoneLoja) {
+    const mensagem = 'Olá! Pretendo fazer um pedido na STELANES: 1 × ' + (produto.nome || 'produto') + ' — ' + formatarKz(Number(produto.preco) || 0) + '. Por favor, confirme a disponibilidade.';
+    pedirWhatsApp.href = 'https://wa.me/' + telefoneLoja + '?text=' + encodeURIComponent(mensagem);
+    pedirWhatsApp.target = '_blank';
+    pedirWhatsApp.rel = 'noopener noreferrer';
+  } else {
+    pedirWhatsApp.href = '#';
+    pedirWhatsApp.addEventListener('click', e => { e.preventDefault(); alert('O WhatsApp da loja ainda não está configurado.'); });
+  }
+  acoes.append(detalhes, adicionar, pedirWhatsApp);
   corpo.append(acoes);
   cartao.append(corpo);
   return cartao;
