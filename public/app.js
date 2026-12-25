@@ -33,9 +33,15 @@ async function carregarDadosLoja() {
     const loja = await resposta.json();
     window.stelanesLoja = loja;
     document.querySelectorAll('#rodape-nome').forEach((el) => { el.textContent = loja.nome || ''; });
+    const telefoneWhatsApp = String(loja.whatsapp || '').replace(/\\D/g, '');
     document.querySelectorAll('#rodape-whatsapp').forEach((el) => {
-      if (loja.whatsapp) el.href = `https://wa.me/${loja.whatsapp}`;
+      if (telefoneWhatsApp) el.href = 'https://wa.me/' + telefoneWhatsApp;
     });
+    const atalhoWhatsApp = document.getElementById('whatsapp-flutuante');
+    if (atalhoWhatsApp && telefoneWhatsApp) {
+      atalhoWhatsApp.href = 'https://wa.me/' + telefoneWhatsApp + '?text=' + encodeURIComponent('Olá! Gostaria de obter informações sobre os produtos da STELANES.');
+      atalhoWhatsApp.hidden = false;
+    }
     renderizarCampanhas(loja.campanhas);
     return loja;
   } catch (erro) {
