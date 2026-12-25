@@ -336,11 +336,26 @@ function renderizarCatalogo() {
   }
   const stock = ordenados.filter(p => estadoProduto(p) === 'stock');
   const encomenda = ordenados.filter(p => estadoProduto(p) === 'encomenda');
-  // Prioriza Niacinamida dentro do grupo por encomenda sem alterar a disponibilidade.
-  encomenda.sort((a, b) => {
-    const prioridade = produto => String(produto.sku || '').toUpperCase() === 'ST-010' ? 0 : 1;
-    return prioridade(a) - prioridade(b);
-  });
+  // Ordem comercial do catálogo: cuidados pessoais antes de pijamas e utensílios.
+  // A Niacinamida lidera a secção "Por encomenda", sem alterar o seu estado em trânsito.
+  const prioridadeCatalogo = produto => ({
+    'ST-010': 0, // Niacinamida
+    'ST-003': 1, // Gel Anti-Acne
+    'ST-004': 2, // Sabonete Natural
+    'ST-005': 3, // Pasta de dentes
+    'ST-006': 4, // Creme de mãos e pés
+    'ST-009': 5, // Creme para a próstata
+    'ST-002': 6, // Pijamas
+    'ST-007': 7, // Afiador de facas
+    'ST-008': 8, // Escova
+    'ST-001': 9  // Dual Port
+  }[String(produto.sku || '').toUpperCase()] ?? 99);
+  const ordenarCatalogo = lista => lista.sort((a, b) =>
+    prioridadeCatalogo(a) - prioridadeCatalogo(b) ||
+    String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
+  );
+  ordenarCatalogo(stock);
+  ordenarCatalogo(encomenda);
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
   if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
