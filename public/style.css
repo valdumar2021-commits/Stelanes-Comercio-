@@ -2276,3 +2276,27 @@ input::placeholder, textarea::placeholder { color: #899184; }
   }
   .whatsapp-flutuante svg { width: 27px; height: 27px; flex-basis: 27px; }
 }
+
+
+/* STELANES — cartões mais compactos e fotografias proporcionais em todos os ecrãs */
+#catalogo #grelha-produtos .grupo-catalogo > .seccao-titulo { margin-bottom: 6px; }
+#catalogo #grelha-produtos .grupo-catalogo > p { margin-bottom: 12px; }
+#catalogo #grelha-produtos .cartao-produto-imagem {
+  aspect-ratio: 1 / 1 !important;
+  padding: 6px !important;
+}
+#catalogo #grelha-produtos .cartao-produto-imagem img {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+}
+#catalogo #grelha-produtos .cartao-produto-corpo { padding: 12px; gap: 6px; }
+#catalogo #grelha-produtos .acoes-cartao { gap: 6px; padding-top: 4px; }
+#catalogo #grelha-produtos .acoes-cartao .botao { min-height: 42px; }
+@media (max-width: 700px) {
+  #catalogo #grelha-produtos .cartao-produto-imagem { aspect-ratio: 1 / 1 !important; padding: 6px !important; }
+  #catalogo #grelha-produtos .cartao-produto-corpo { padding: 11px 12px; gap: 6px; }
+  #catalogo #grelha-produtos .grupo-catalogo > p { margin-bottom: 10px; }
+}

@@ -334,6 +334,32 @@ function renderizarCatalogo() {
   } else if (ordenacao === 'preco-desc') {
     ordenados.sort((a, b) => Number(b.preco || 0) - Number(a.preco || 0));
   }
+  // Ordem comercial fixa por nome: não depende de SKU nem da ordem recebida da base de dados.
+  const prioridadeCatalogo = produto => {
+    const nome = String(produto.nome || '').toLocaleLowerCase('pt-PT');
+    if (/niacinamid[ae]/.test(nome)) return 0;
+    if (/gel.*acne|anti.?acne|removedor de acne/.test(nome)) return 1;
+    if (/sabonete/.test(nome)) return 2;
+    if (/pasta de dentes|dent[ií]fric/.test(nome)) return 3;
+    if (/creme.*(m[aã]os|p[eé]s)|m[aã]os e p[eé]s/.test(nome)) return 4;
+    if (/pijama/.test(nome)) return 5;
+    if (/afiador/.test(nome)) return 6;
+    if (/escova.*(t[eé]nis|sapatos)/.test(nome)) return 7;
+    if (/dual.?port|hub usb/.test(nome)) return 8;
+    return 99;
+  };
+  const ordenarCatalogo = lista => lista.sort((a, b) =>
+    prioridadeCatalogo(a) - prioridadeCatalogo(b) ||
+    String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
+  );
+  // A ordem comercial personalizada só se aplica ao modo padrão. Quando o cliente
+  // escolhe nome ou preço, respeitamos integralmente a ordenação seleccionada.
+  if (ordenacao === 'padrao') {
+    ordenados.sort((a, b) =>
+      prioridadeCatalogo(a) - prioridadeCatalogo(b) ||
+      String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
+    );
+  }
   const stock = ordenados.filter(p => estadoProduto(p) === 'stock');
   const encomenda = ordenados.filter(p => estadoProduto(p) === 'encomenda');
   grelha.replaceChildren();

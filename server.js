@@ -253,8 +253,8 @@ async function tratarAPI(req, res, pathname) {
       'ST-005': '/product-images/pasta-dentes-sp6.jpg',
       'ST-006': '/product-images/creme-oleo-cavalo.jpg',
       'ST-007': '/product-images/afiador-facas.jpg',
-      'ST-008': '/product-images/escova-sapatos.jpg'
-    };
+      'ST-008': '/product-images/escova-sapatos.jpg',
+      'ST-010': '/product-images/niacinamida-mooyam.webp'};
     return enviarJSON(res, 200, rows.map(p => ({
       id:p.id, sku:p.sku, nome:p.name, descricao:p.description || '',
       preco:Number(p.sale_price), estoque:stocks[p.id] || 0,
