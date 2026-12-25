@@ -320,6 +320,7 @@ function renderizarCatalogo() {
   const categoria = document.getElementById('filtro-categoria')?.value || 'todas';
   const disponibilidade = document.getElementById('filtro-disponibilidade')?.value || 'todas';
   const filtrados = catalogoProdutos.filter(produto => {
+    if (/pr[oó]stata/i.test(String(produto.nome || ''))) return false;
     const texto = `${produto.nome || ''} ${produto.descricao || ''} ${produto.sku || ''}`.toLocaleLowerCase('pt-PT');
     return (!termo || texto.includes(termo)) &&
       (categoria === 'todas' || categoriaProduto(produto) === categoria) &&
@@ -360,16 +361,16 @@ function renderizarCatalogo() {
       String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-PT')
     );
   }
-  const stock = ordenados.filter(p => estadoProduto(p) === 'stock');
-  const encomenda = ordenados.filter(p => estadoProduto(p) === 'encomenda');
+  const cuidadosPessoais = ordenados.filter(p => categoriaProduto(p) !== 'Outros produtos');
+  const outrosProdutos = ordenados.filter(p => categoriaProduto(p) === 'Outros produtos');
   grelha.replaceChildren();
   const contagem = document.getElementById('contagem-produtos');
-  if (contagem) contagem.textContent = `${filtrados.length} de ${catalogoProdutos.length} produtos`;
+  if (contagem) contagem.textContent = `${filtrados.length} de `${catalogoProdutos.length} produtos`;
   const resultado = document.getElementById('resultado-filtros');
   if (resultado) resultado.textContent = termo || categoria !== 'todas' || disponibilidade !== 'todas' ? `${filtrados.length} resultado(s) encontrado(s)` : 'Explore os produtos disponíveis e por encomenda.';
   const grupos = [
-    {titulo:'Disponível em stock', descricao:'Produtos disponíveis para compra imediata.', produtos:stock},
-    {titulo:'Por encomenda', descricao:'Solicite estes produtos. A disponibilidade e o prazo serão confirmados pela nossa equipa.', produtos:encomenda}
+    {titulo:'Cuidados pessoais', descricao:'Produtos para os cuidados da pele, cabelo, corpo e higiene pessoal.', produtos:cuidadosPessoais},
+    {titulo:'Outros produtos', descricao:'Utensílios, acessórios e restantes artigos.', produtos:outrosProdutos}
   ];
   grupos.forEach(grupo => {
     if (!grupo.produtos.length) return;
