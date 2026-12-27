@@ -403,11 +403,44 @@ async function carregarCatalogo() {
   }
 }
 
+function iniciarEfeitoImagens3D() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const selector = '.banner-image, .cartao-produto-imagem img, .imagem-detalhe-produto';
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll(selector).forEach(img => img.classList.add('is-in-view'));
+    return;
+  }
+  const observador = new IntersectionObserver(entradas => {
+    entradas.forEach(entrada => {
+      if (!entrada.isIntersecting) return;
+      entrada.target.classList.add('is-in-view');
+      observador.unobserve(entrada.target);
+    });
+  }, {rootMargin:'80px 0px', threshold:0.08});
+  const observar = img => {
+    if (!(img instanceof HTMLImageElement) || img.dataset.scroll3d === '1') return;
+    img.dataset.scroll3d = '1';
+    img.classList.add('scroll-3d');
+    observador.observe(img);
+  };
+  document.querySelectorAll(selector).forEach(observar);
+  if ('MutationObserver' in window) {
+    new MutationObserver(mudancas => mudancas.forEach(mudanca => {
+      mudanca.addedNodes.forEach(no => {
+        if (!(no instanceof Element)) return;
+        if (no.matches?.(selector)) observar(no);
+        no.querySelectorAll?.(selector).forEach(observar);
+      });
+    })).observe(document.body, {childList:true,subtree:true});
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   atualizarContagemCarrinho();
   await carregarDadosLoja();
   await carregarCatalogo();
   iniciarCarrosselDestaques();
+  iniciarEfeitoImagens3D();
   document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
   document.getElementById('filtro-categoria')?.addEventListener('change', () => {
     renderizarCatalogo();

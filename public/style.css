@@ -2355,3 +2355,28 @@ input::placeholder, textarea::placeholder { color: #899184; }
     object-position: center;
   }
 }
+
+
+/* STELANES — efeito tridimensional discreto nas imagens */
+.scroll-3d {
+  transform: perspective(1100px) rotateX(1.2deg) scale(.992);
+  transform-origin: center center;
+  transition: transform 520ms cubic-bezier(.2,.7,.2,1);
+  will-change: transform;
+}
+.scroll-3d.is-in-view {
+  transform: perspective(1100px) rotateX(0) scale(1);
+}
+@media (hover:hover) and (pointer:fine) {
+  .cartao-produto-imagem .scroll-3d.is-in-view:hover,
+  .banner-visual .scroll-3d.is-in-view:hover {
+    transform: perspective(1100px) rotateX(0) scale(1.025);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-3d, .scroll-3d.is-in-view {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
