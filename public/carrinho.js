@@ -6,8 +6,8 @@ async function carregarProdutos(){const r=await fetch('/api/produtos',{cache:'no
 function itensDetalhados(){return obterCarrinho().map(item=>{const produto=produtosCache.find(p=>p.id===item.produtoId);return produto?{...item,produto}:null;}).filter(Boolean);}
 function renderizarCarrinho(){
  const lista=el('lista-carrinho'),itens=itensDetalhados();lista.replaceChildren();
- if(!itens.length){const p=node('p','O seu carrinho está vazio.','vazio'),a=node('a','Ver produtos');a.href='/';a.style.color='var(--cor-accent)';p.append(' ',a);lista.appendChild(p);el('resumo-total').hidden=true;el('form-checkout').hidden=true;return;}
- el('resumo-total').hidden=false;el('form-checkout').hidden=false;let total=0;
+ if(!itens.length){const p=node('p','O seu carrinho está vazio.','vazio'),a=node('a','Ver produtos');a.href='/';a.style.color='var(--cor-accent)';p.append(' ',a);lista.appendChild(p);const resumo=el('resumo-total'),form=el('form-checkout');resumo.hidden=true;resumo.style.display='none';form.hidden=true;form.style.display='none';return;}
+ const resumo=el('resumo-total'),form=el('form-checkout');resumo.hidden=false;resumo.style.display='flex';form.hidden=false;form.style.display='flex';let total=0;
  itens.forEach(({produtoId,quantidade,produto})=>{
   const preco=Number(produto.preco)||0;total+=preco*quantidade;
   const linha=node('div',undefined,'item-carrinho'),info=document.createElement('div');
