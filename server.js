@@ -7,6 +7,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const url = require('url');
 
 const PORT = process.env.PORT || 3000;
@@ -130,8 +131,8 @@ async function supabase(pathname, options = {}) {
 const MIME = {
   '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
   '.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8',
-  '.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon',
-  '.webmanifest':'application/manifest+json'
+  '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
+  '.svg':'image/svg+xml','.ico':'image/x-icon','.webmanifest':'application/manifest+json'
 };
 function servirFicheiroEstatico(req, res, pathname) {
   const relativo = pathname === '/' ? '/index.html' : pathname;
@@ -140,16 +141,35 @@ function servirFicheiroEstatico(req, res, pathname) {
     res.writeHead(403); return res.end('Proibido');
   }
   fs.readFile(ficheiro, (erro, conteudo) => {
-    if (erro) {
+    const enviarIndexFallback = () => {
       fs.readFile(path.join(PUBLIC_DIR,'index.html'), (e, index) => {
         if (e) { res.writeHead(404); return res.end('Não encontrado'); }
-        res.writeHead(200, {'Content-Type':MIME['.html']}); res.end(index);
+        enviarConteudo(index, MIME['.html'], 'no-cache');
       });
-      return;
-    }
-    res.writeHead(200, {'Content-Type':MIME[path.extname(ficheiro)] || 'application/octet-stream'});
-    res.end(conteudo);
+    };
+    if (erro) return enviarIndexFallback();
+    const extensao = path.extname(ficheiro).toLowerCase();
+    const tipo = MIME[extensao] || 'application/octet-stream';
+    const cache = extensao === '.html' ? 'no-cache' :
+      ['.css','.js','.json','.webmanifest'].includes(extensao) ? 'public, max-age=3600' :
+      'public, max-age=2592000, stale-while-revalidate=86400';
+    enviarConteudo(conteudo, tipo, cache);
   });
+  function enviarConteudo(conteudo, tipo, cache) {
+    const compressivel = /^(text\/|application\/(javascript|json|manifest\+json)|image\/svg\+xml)/.test(tipo);
+    const aceitaGzip = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding'] || '');
+    const cabecalhos = {'Content-Type':tipo,'Cache-Control':cache,'Vary':'Accept-Encoding'};
+    if (aceitaGzip && compressivel && conteudo.length > 512) {
+      zlib.gzip(conteudo, (erro, comprimido) => {
+        if (erro) { res.writeHead(200,cabecalhos); return res.end(conteudo); }
+        res.writeHead(200,{...cabecalhos,'Content-Encoding':'gzip'});
+        res.end(comprimido);
+      });
+    } else {
+      res.writeHead(200,cabecalhos);
+      res.end(conteudo);
+    }
+  }
 }
 
 async function tratarAPI(req, res, pathname) {
