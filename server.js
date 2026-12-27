@@ -285,6 +285,9 @@ async function tratarAPI(req, res, pathname) {
   }
 
   if (pathname === '/api/pedidos' && req.method === 'POST') {
+    if (process.env.DISABLE_ORDER_CREATION === 'true') {
+      return enviarJSON(res, 503, {erro:'A criação de encomendas está desactivada neste ambiente de testes.'});
+    }
     const body = await lerCorpo(req);
     const nome = String(body.cliente?.nome || '').trim();
     const telefone = String(body.cliente?.telefone || '').trim();
