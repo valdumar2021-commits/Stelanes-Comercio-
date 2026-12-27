@@ -2380,3 +2380,16 @@ input::placeholder, textarea::placeholder { color: #899184; }
     will-change: auto;
   }
 }
+
+
+/* STELANES — IFORY Prostate Cream: embalagem completa sem cortes */
+#catalogo #grelha-produtos .cartao-produto[data-produto-sku="ST-009"] .cartao-produto-imagem {
+  background: #fff;
+  padding: 10px;
+}
+#catalogo #grelha-produtos .cartao-produto[data-produto-sku="ST-009"] .cartao-produto-imagem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
