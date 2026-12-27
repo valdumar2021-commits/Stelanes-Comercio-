@@ -426,6 +426,9 @@ button, input, textarea { font-family: inherit; }
   color: var(--cor-texto-suave);
 }
 
+/* Respeita o atributo HTML hidden mesmo quando componentes definem display próprio. */
+[hidden] { display: none !important; }
+
 /* ---------- Carrinho / checkout ---------- */
 
 .pagina-carrinho {
