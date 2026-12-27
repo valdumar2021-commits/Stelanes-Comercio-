@@ -2396,3 +2396,63 @@ input::placeholder, textarea::placeholder { color: #899184; }
   object-fit: contain;
   object-position: center;
 }
+
+/* STELANES QA — formulário de edição do produto no painel */
+.admin-dialogo {
+  box-sizing: border-box;
+  width: min(92vw, 560px);
+  max-width: calc(100vw - 28px);
+  max-height: min(88dvh, 820px);
+  overflow: auto;
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid var(--cor-borda);
+  border-radius: 18px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 22px 70px rgba(20, 28, 20, .24);
+}
+.admin-dialogo::backdrop { background: rgba(24, 31, 24, .58); backdrop-filter: blur(3px); }
+.admin-dialogo .formulario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.admin-dialogo .formulario h2 { margin: 0 0 4px; font-family: var(--fonte-display); font-size: clamp(1.45rem, 5vw, 1.8rem); }
+.admin-dialogo .formulario label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  width: 100%;
+  font-size: .96rem;
+  line-height: 1.4;
+}
+.admin-dialogo .formulario input,
+.admin-dialogo .formulario textarea,
+.admin-dialogo .formulario select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1rem;
+}
+.admin-dialogo .formulario textarea { min-height: 150px; resize: vertical; }
+.admin-dialogo .formulario input:disabled { opacity: .72; background: var(--cor-superficie-alt); }
+.admin-dialogo .formulario .botao { width: 100%; min-height: 50px; margin-top: 2px; }
+.admin-dialogo .formulario [role="alert"] { margin: 0; color: #b4534b; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .admin-dialogo { width: calc(100vw - 24px); max-width: calc(100vw - 24px); max-height: 86dvh; padding: 18px; border-radius: 16px; }
+  .admin-dialogo .formulario { gap: 12px; }
+  .admin-dialogo .formulario textarea { min-height: 135px; }
+}
+
