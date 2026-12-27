@@ -162,6 +162,7 @@ let catalogoProdutos = [];
 function criarCartaoProduto(produto) {
   const tipo = estadoProduto(produto);
   const cartao = criarElemento('article', 'cartao-produto');
+  cartao.dataset.produtoSku = String(produto.sku || '');
   const caminhoImagem = String(produto.imagem || '').trim();
   if (caminhoImagem.startsWith('/product-images/')) {
     const moldura = criarElemento('div', 'cartao-produto-imagem');
