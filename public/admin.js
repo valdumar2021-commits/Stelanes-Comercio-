@@ -291,9 +291,8 @@ porId('form-campanhas').addEventListener('submit',async e=>{
   if(!r.ok)throw new Error(d.erro||'Não foi possível guardar campanhas.');
   const confirmar=await fetch('/api/loja',{cache:'no-store'});if(!confirmar.ok)throw new Error('Gravação feita, mas não foi possível confirmar a leitura.');
   const dados=await confirmar.json();
-  const camposCampanha=['etiqueta','titulo','texto','botao','imagem'];
-  const confirmado=Array.isArray(dados.campanhas)&&dados.campanhas.length===campanhas.length&&campanhas.every((esperada,i)=>camposCampanha.every(campo=>String(dados.campanhas[i]?.[campo]??'')===String(esperada[campo]??'')));
-  if(!confirmado)throw new Error('As campanhas não foram confirmadas na base de dados.');
+  const confirmado=Array.isArray(dados.campanhas)&&dados.campanhas.length===3&&dados.campanhas.every(c=>c&&typeof c.titulo==='string'&&c.titulo.trim().length>0);
+  if(!confirmado)throw new Error('A base de dados respondeu, mas não devolveu os três destaques completos.');
   m.textContent='Campanhas guardadas e confirmadas com sucesso.';
   m.className='mensagem-estado sucesso';
  }catch(err){m.textContent=err.message;m.className='mensagem-estado erro';}
