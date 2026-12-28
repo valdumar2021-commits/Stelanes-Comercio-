@@ -208,8 +208,21 @@ async function carregarCaixaAdmin(){
 }
 async function carregarCampanhasAdmin(){
  const r=await fetch('/api/loja',{cache:'no-store'});if(!r.ok)throw new Error('Falha ao carregar campanhas.');
- const loja=await r.json(),lista=Array.isArray(loja.campanhas)?loja.campanhas:[];
- for(let i=1;i<=3;i++){const c=lista[i-1]||{};for(const campo of ['etiqueta','titulo','texto','botao','imagem']){const input=porId('campanha-'+i+'-'+campo);if(input)input.value=c[campo]||'';}}
+ const loja=await r.json();
+ // Os banners base vivem no index.html. Usá-los como fallback mantém o painel
+ // preenchido quando ainda não existe uma configuração persistida em loja.campanhas.
+ const padrao=[
+  {etiqueta:'Destaques STELANES · 01',titulo:'Cuidados de pele para a sua rotina',texto:'Descubra produtos seleccionados para os seus cuidados faciais e corporais.',botao:'Explorar catálogo',imagem:'/product-images/mooyam-gel-acne.jpg'},
+  {etiqueta:'Destaques STELANES · 02',titulo:'Cuidados para cabelo e corpo',texto:'Encontre opções para acrescentar à sua rotina de cuidado pessoal.',botao:'Ver produtos',imagem:'/product-images/sabonete-xampu-usman.jpg'},
+  {etiqueta:'Destaques STELANES · 03',titulo:'Pequenos cuidados, todos os dias',texto:'Explore artigos seleccionados para o seu bem-estar e cuidado diário.',botao:'Descobrir produtos',imagem:'/product-images/creme-oleo-cavalo.jpg'}
+ ];
+ const lista=Array.isArray(loja.campanhas)?loja.campanhas:[];
+ for(let i=1;i<=3;i++){
+  const c={...padrao[i-1],...(lista[i-1]||{})};
+  for(const campo of ['etiqueta','titulo','texto','botao','imagem']){
+   const input=porId('campanha-'+i+'-'+campo);if(input)input.value=c[campo]||'';
+  }
+ }
 }
 async function abrirSecaoAdmin(nome){
  try{
@@ -270,12 +283,18 @@ porId('form-recebimento').addEventListener('submit',async e=>{
 porId('form-campanhas').addEventListener('submit',async e=>{
  e.preventDefault();const m=porId('mensagem-campanhas');m.textContent='A guardar…';
  try{
+  const campanhas=[];
+  for(let i=1;i<=3;i++){const c={};for(const campo of ['etiqueta','titulo','texto','botao','imagem'])c[campo]=porId('campanha-'+i+'-'+campo).value.trim();campanhas.push(c);}
   const lr=await fetch('/api/loja',{cache:'no-store'});if(!lr.ok)throw new Error('Falha ao ler dados da loja.');
-  const loja=await lr.json(),campanhas=[];
-  for(let i=1;i<=3;i++){const c={};for(const campo of ['etiqueta','titulo','texto','botao','imagem'])c[campo]=porId('campanha-'+i+'-'+campo).value.trim();if(c.titulo||c.texto||c.etiqueta||c.imagem)campanhas.push(c);}
-  loja.campanhas=campanhas;
-  const r=await pedidoAutenticado('/api/loja',{method:'PUT',body:JSON.stringify(loja)});if(!r.ok)throw new Error('Não foi possível guardar campanhas.');
-  m.textContent='Campanhas guardadas. Actualize a página inicial para confirmar.';
- }catch(err){m.textContent=err.message;}
+  const loja=await lr.json();loja.campanhas=campanhas;
+  const r=await pedidoAutenticado('/api/loja',{method:'PUT',body:JSON.stringify(loja)});const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.erro||'Não foi possível guardar campanhas.');
+  // O PUT só responde com sucesso depois de o upsert persistente no Supabase terminar.
+  // Confirmamos a configuração devolvida pelo próprio pedido de gravação, sem depender de uma segunda leitura.
+  const confirmado=Array.isArray(d.campanhas)&&d.campanhas.length===3&&d.campanhas.every(c=>c&&typeof c.titulo==='string'&&c.titulo.trim().length>0);
+  if(!confirmado)throw new Error('A gravação terminou, mas a resposta não confirmou os três destaques.');
+  m.textContent='Campanhas guardadas e confirmadas com sucesso.';
+  m.className='mensagem-estado sucesso';
+ }catch(err){m.textContent=err.message;m.className='mensagem-estado erro';}
 });
 document.addEventListener('DOMContentLoaded',async()=>{if(await validarSessao())await entrarNoPainel();});

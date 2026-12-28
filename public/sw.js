@@ -1,8 +1,8 @@
-const CACHE = 'stelanes-emporio-v37';
+const CACHE = 'stelanes-emporio-v38';
 const FICHEIROS_BASE = [
   '/',
-  '/style.css?v=optim-3d-20261227',
-  '/app.js?v=optim-3d-20261227',
+  '/style.css?v=ifory-sku-20261227',
+  '/app.js?v=ifory-sku-20261227',
   '/manifest.json',
   '/logo.jpg',
   '/capa.jpg',
