@@ -208,8 +208,21 @@ async function carregarCaixaAdmin(){
 }
 async function carregarCampanhasAdmin(){
  const r=await fetch('/api/loja',{cache:'no-store'});if(!r.ok)throw new Error('Falha ao carregar campanhas.');
- const loja=await r.json(),lista=Array.isArray(loja.campanhas)?loja.campanhas:[];
- for(let i=1;i<=3;i++){const c=lista[i-1]||{};for(const campo of ['etiqueta','titulo','texto','botao','imagem']){const input=porId('campanha-'+i+'-'+campo);if(input)input.value=c[campo]||'';}}
+ const loja=await r.json();
+ // Os banners base vivem no index.html. Usá-los como fallback mantém o painel
+ // preenchido quando ainda não existe uma configuração persistida em loja.campanhas.
+ const padrao=[
+  {etiqueta:'Destaques STELANES · 01',titulo:'Cuidados de pele para a sua rotina',texto:'Descubra produtos seleccionados para os seus cuidados faciais e corporais.',botao:'Explorar catálogo',imagem:'/product-images/mooyam-gel-acne.jpg'},
+  {etiqueta:'Destaques STELANES · 02',titulo:'Cuidados para cabelo e corpo',texto:'Encontre opções para acrescentar à sua rotina de cuidado pessoal.',botao:'Ver produtos',imagem:'/product-images/sabonete-xampu-usman.jpg'},
+  {etiqueta:'Destaques STELANES · 03',titulo:'Pequenos cuidados, todos os dias',texto:'Explore artigos seleccionados para o seu bem-estar e cuidado diário.',botao:'Descobrir produtos',imagem:'/product-images/creme-oleo-cavalo.jpg'}
+ ];
+ const lista=Array.isArray(loja.campanhas)?loja.campanhas:[];
+ for(let i=1;i<=3;i++){
+  const c={...padrao[i-1],...(lista[i-1]||{})};
+  for(const campo of ['etiqueta','titulo','texto','botao','imagem']){
+   const input=porId('campanha-'+i+'-'+campo);if(input)input.value=c[campo]||'';
+  }
+ }
 }
 async function abrirSecaoAdmin(nome){
  try{
