@@ -283,12 +283,17 @@ porId('form-recebimento').addEventListener('submit',async e=>{
 porId('form-campanhas').addEventListener('submit',async e=>{
  e.preventDefault();const m=porId('mensagem-campanhas');m.textContent='A guardar…';
  try{
+  const campanhas=[];
+  for(let i=1;i<=3;i++){const c={};for(const campo of ['etiqueta','titulo','texto','botao','imagem'])c[campo]=porId('campanha-'+i+'-'+campo).value.trim();campanhas.push(c);}
   const lr=await fetch('/api/loja',{cache:'no-store'});if(!lr.ok)throw new Error('Falha ao ler dados da loja.');
-  const loja=await lr.json(),campanhas=[];
-  for(let i=1;i<=3;i++){const c={};for(const campo of ['etiqueta','titulo','texto','botao','imagem'])c[campo]=porId('campanha-'+i+'-'+campo).value.trim();if(c.titulo||c.texto||c.etiqueta||c.imagem)campanhas.push(c);}
-  loja.campanhas=campanhas;
-  const r=await pedidoAutenticado('/api/loja',{method:'PUT',body:JSON.stringify(loja)});if(!r.ok)throw new Error('Não foi possível guardar campanhas.');
-  m.textContent='Campanhas guardadas. Actualize a página inicial para confirmar.';
- }catch(err){m.textContent=err.message;}
+  const loja=await lr.json();loja.campanhas=campanhas;
+  const r=await pedidoAutenticado('/api/loja',{method:'PUT',body:JSON.stringify(loja)});const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.erro||'Não foi possível guardar campanhas.');
+  const confirmar=await fetch('/api/loja',{cache:'no-store'});if(!confirmar.ok)throw new Error('Gravação feita, mas não foi possível confirmar a leitura.');
+  const dados=await confirmar.json();
+  if(!Array.isArray(dados.campanhas)||JSON.stringify(dados.campanhas)!==JSON.stringify(campanhas))throw new Error('As campanhas não foram confirmadas na base de dados.');
+  m.textContent='Campanhas guardadas e confirmadas com sucesso.';
+  m.className='mensagem-estado sucesso';
+ }catch(err){m.textContent=err.message;m.className='mensagem-estado erro';}
 });
 document.addEventListener('DOMContentLoaded',async()=>{if(await validarSessao())await entrarNoPainel();});
