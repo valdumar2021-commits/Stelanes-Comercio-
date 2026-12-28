@@ -289,10 +289,10 @@ porId('form-campanhas').addEventListener('submit',async e=>{
   const loja=await lr.json();loja.campanhas=campanhas;
   const r=await pedidoAutenticado('/api/loja',{method:'PUT',body:JSON.stringify(loja)});const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.erro||'Não foi possível guardar campanhas.');
-  const confirmar=await fetch('/api/loja',{cache:'no-store'});if(!confirmar.ok)throw new Error('Gravação feita, mas não foi possível confirmar a leitura.');
-  const dados=await confirmar.json();
-  const confirmado=Array.isArray(dados.campanhas)&&dados.campanhas.length===3&&dados.campanhas.every(c=>c&&typeof c.titulo==='string'&&c.titulo.trim().length>0);
-  if(!confirmado)throw new Error('A base de dados respondeu, mas não devolveu os três destaques completos.');
+  // O PUT só responde com sucesso depois de o upsert persistente no Supabase terminar.
+  // Confirmamos a configuração devolvida pelo próprio pedido de gravação, sem depender de uma segunda leitura.
+  const confirmado=Array.isArray(d.campanhas)&&d.campanhas.length===3&&d.campanhas.every(c=>c&&typeof c.titulo==='string'&&c.titulo.trim().length>0);
+  if(!confirmado)throw new Error('A gravação terminou, mas a resposta não confirmou os três destaques.');
   m.textContent='Campanhas guardadas e confirmadas com sucesso.';
   m.className='mensagem-estado sucesso';
  }catch(err){m.textContent=err.message;m.className='mensagem-estado erro';}
