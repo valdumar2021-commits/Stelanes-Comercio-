@@ -196,14 +196,29 @@ async function tratarAPI(req, res, pathname) {
   }
 
   if (pathname === '/api/loja' && req.method === 'GET') {
-    return enviarJSON(res, 200, lerJSON(LOJA_FILE, {}));
+    const loja = lerJSON(LOJA_FILE, {});
+    // Campanhas vivem numa tabela persistente; os restantes dados mantêm o comportamento actual.
+    const registos = await supabase('stelanes_campaigns_config?select=campaigns&id=eq.1');
+    if (Array.isArray(registos) && registos[0] && Array.isArray(registos[0].campaigns)) {
+      loja.campanhas = registos[0].campaigns;
+    }
+    return enviarJSON(res, 200, loja);
   }
   if (pathname === '/api/loja' && req.method === 'PUT') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const corpo = await lerCorpo(req);
     const actual = lerJSON(LOJA_FILE, {});
     const actualizado = {...actual, ...corpo};
-    escreverJSON(LOJA_FILE, actualizado);
+    if (Array.isArray(corpo.campanhas)) {
+      await supabase('stelanes_campaigns_config?on_conflict=id', {
+        method:'POST',
+        headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+        body:JSON.stringify({id:1,campaigns:corpo.campanhas,updated_at:new Date().toISOString()})
+      });
+    }
+    const dadosLocais = {...actual, ...corpo};
+    delete dadosLocais.campanhas;
+    escreverJSON(LOJA_FILE, dadosLocais);
     return enviarJSON(res, 200, actualizado);
   }
 
