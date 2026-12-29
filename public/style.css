@@ -2456,3 +2456,22 @@ input::placeholder, textarea::placeholder { color: #899184; }
   .admin-dialogo .formulario textarea { min-height: 135px; }
 }
 
+
+
+/* STELANES — maior altura das fotografias de produto em telemóveis */
+@media (max-width: 700px) {
+  #catalogo #grelha-produtos .cartao-produto-imagem {
+    aspect-ratio: 4 / 5 !important;
+    height: auto !important;
+    min-height: 0;
+    padding: 8px !important;
+    background: #F0F1E9;
+  }
+  #catalogo #grelha-produtos .cartao-produto-imagem img {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center;
+  }
+}
