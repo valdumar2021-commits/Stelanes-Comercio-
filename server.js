@@ -197,8 +197,14 @@ async function tratarAPI(req, res, pathname) {
 
   if (pathname === '/api/loja' && req.method === 'GET') {
     const loja = lerJSON(LOJA_FILE, {});
-    // Campanhas vivem numa tabela persistente; os restantes dados mantêm o comportamento actual.
-    const registos = await supabase('stelanes_campaigns_config?select=campaigns&id=eq.1');
+    // Configuração comercial e bancária persistida no Supabase (não no disco efémero do Render).
+    const [configuracoes, registos] = await Promise.all([
+      supabase('stelanes_store_config?select=settings&id=eq.1'),
+      supabase('stelanes_campaigns_config?select=campaigns&id=eq.1')
+    ]);
+    if (Array.isArray(configuracoes) && configuracoes[0]?.settings) {
+      Object.assign(loja, configuracoes[0].settings);
+    }
     if (Array.isArray(registos) && registos[0] && Array.isArray(registos[0].campaigns)) {
       loja.campanhas = registos[0].campaigns;
     }
@@ -216,7 +222,15 @@ async function tratarAPI(req, res, pathname) {
         body:JSON.stringify({id:1,campaigns:corpo.campanhas,updated_at:new Date().toISOString()})
       });
     }
-    const dadosLocais = {...actual, ...corpo};
+    // Persistir todos os dados da loja no Supabase; manter o ficheiro local apenas como fallback.
+    const dadosPersistentes = {...actualizado};
+    delete dadosPersistentes.campanhas;
+    await supabase('stelanes_store_config?on_conflict=id', {
+      method:'POST',
+      headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({id:1,settings:dadosPersistentes,updated_at:new Date().toISOString()})
+    });
+    const dadosLocais = {...actualizado};
     delete dadosLocais.campanhas;
     escreverJSON(LOJA_FILE, dadosLocais);
     return enviarJSON(res, 200, actualizado);
