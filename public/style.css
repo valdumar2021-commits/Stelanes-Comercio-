@@ -2460,19 +2460,23 @@ input::placeholder, textarea::placeholder { color: #899184; }
 
 /* STELANES — fotografia preenche integralmente a moldura no telemóvel */
 @media (max-width: 700px) {
-  #catalogo #grelha-produtos .cartao-produto-imagem {
+  #grelha-produtos .cartao-produto-imagem {
+    width: 100% !important;
     aspect-ratio: 4 / 5 !important;
     height: auto !important;
     min-height: 0;
     padding: 0 !important;
-    overflow: hidden;
+    overflow: hidden !important;
     background: #F0F1E9;
   }
-  #catalogo #grelha-produtos .cartao-produto-imagem img {
+  #grelha-produtos .cartao-produto-imagem img {
     display: block;
     width: 100% !important;
     height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
     object-fit: cover !important;
     object-position: center;
+    padding: 0 !important;
   }
 }
