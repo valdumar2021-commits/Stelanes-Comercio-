@@ -41,7 +41,7 @@ function mostrarConfirmacao(pedido){
  const pagamento=lojaCache?.pagamento||{};
  bloco.append(node('p',pagamento.instrucoes||'A nossa equipa confirmará o pedido pelo WhatsApp.'));
  const dados=[];
- if(pagamento.transferencia?.iban){dados.push(['Banco',pagamento.transferencia.banco||''],['IBAN',pagamento.transferencia.iban],['Titular',pagamento.transferencia.titular||'']);}
+ if(pagamento.transferencia?.iban){dados.push(['Banco',pagamento.transferencia.banco||'BCI'],['IBAN',pagamento.transferencia.iban],['Titular',pagamento.transferencia.titular||'STELANES-COMÉRCIO, LDA']);}
  [['KWiK',pagamento.kwik?.identificador],['BAI Directo',pagamento.bai_directo?.identificador],['PayPay',pagamento.paypay?.identificador]].forEach(([nome,valor])=>{if(valor)dados.push([nome,valor]);});
  if(dados.length){const pagamentos=document.createElement('dl');dados.forEach(([k,v])=>{pagamentos.append(node('dt',k));const dd=node('dd',v);if(k==='IBAN'){const copiar=node('button','Copiar IBAN','acao-copiar');copiar.type='button';copiar.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(v);copiar.textContent='Copiado ✓';}catch{copiar.textContent='Copie o IBAN manualmente';}});dd.append(' ',copiar);}pagamentos.appendChild(dd);});bloco.appendChild(pagamentos);}
  const tel=String(lojaCache?.whatsapp||'').replace(/\D/g,'');
