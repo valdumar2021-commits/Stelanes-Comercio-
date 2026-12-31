@@ -62,9 +62,25 @@ async function carregarProdutosAdmin() {
     [p.nome,kz(p.preco),String(p.estoque ?? 0),({por_encomenda:'Por encomenda',em_angola:'Em Angola',em_transito:'Em trânsito'})[p.disponibilidade] || '—']
       .forEach(v => tr.appendChild(texto('td',v)));
     const td = document.createElement('td'), b = texto('button','Editar','acao-linha');
-    b.type='button'; b.addEventListener('click',()=>editarProduto(p)); td.appendChild(b); tr.appendChild(td); corpo.appendChild(tr);
+    b.type='button'; b.addEventListener('click',()=>editarProduto(p)); td.appendChild(b);
+    const entrada=texto('button','Adicionar stock','acao-linha');entrada.type='button';entrada.addEventListener('click',()=>registarEntradaStock(p));td.appendChild(entrada);
+    tr.appendChild(td); corpo.appendChild(tr);
   });
   if (!produtos.length) { const tr=document.createElement('tr'),td=texto('td','Não existem produtos.');td.colSpan=5;tr.appendChild(td);corpo.appendChild(tr); }
+}
+async function registarEntradaStock(produto){
+ const quantidade=prompt('Quantidade física recebida de '+produto.nome+':');
+ if(quantidade===null)return;
+ const q=Number(String(quantidade).replace(',','.'));
+ if(!Number.isFinite(q)||q<=0){alert('Introduza uma quantidade superior a zero.');return;}
+ const referencia=prompt('Referência da entrada (opcional):','ENTRADA-MANUAL')||'ENTRADA-MANUAL';
+ const notas=prompt('Observação (opcional):','Entrada de stock confirmada pelo responsável.')||'';
+ try{
+  const r=await pedidoAutenticado('/api/produtos/'+encodeURIComponent(produto.id)+'/stock-entries',{method:'POST',body:JSON.stringify({quantity:q,reference:referencia,notes:notas})});
+  const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.erro||'Não foi possível registar a entrada.');
+  alert('Entrada de stock registada. Novo stock: '+data.stock+'.');
+  await carregarProdutosAdmin();
+ }catch(err){alert(err.message||'Falha ao registar entrada de stock.');}
 }
 function editarProduto(produto) {
   const dialog = document.createElement('dialog'); dialog.className='admin-dialogo';
