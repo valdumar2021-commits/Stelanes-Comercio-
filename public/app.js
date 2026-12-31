@@ -438,10 +438,7 @@ function iniciarEfeitoImagens3D() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   atualizarContagemCarrinho();
-  await carregarDadosLoja();
-  await carregarCatalogo();
   iniciarCarrosselDestaques();
-  iniciarEfeitoImagens3D();
   document.getElementById('pesquisa-produtos')?.addEventListener('input', renderizarCatalogo);
   document.getElementById('filtro-categoria')?.addEventListener('change', () => {
     renderizarCatalogo();
@@ -449,6 +446,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('filtro-disponibilidade')?.addEventListener('change', renderizarCatalogo);
   document.getElementById('ordenar-produtos')?.addEventListener('change', renderizarCatalogo);
+  await Promise.all([carregarDadosLoja(), carregarCatalogo()]);
+  iniciarEfeitoImagens3D();
 });
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
