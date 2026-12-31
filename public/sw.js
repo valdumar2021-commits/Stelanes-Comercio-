@@ -1,4 +1,4 @@
-const CACHE = 'stelanes-emporio-v38';
+const CACHE = 'stelanes-brand-v39';
 const FICHEIROS_BASE = [
   '/',
   '/style.css?v=ifory-sku-20261227',
@@ -6,8 +6,7 @@ const FICHEIROS_BASE = [
   '/manifest.json',
   '/logo.jpg',
   '/capa.jpg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+  '/icons/stelanes-icon.svg',
 ];
 
 self.addEventListener('install', (evento) => {
