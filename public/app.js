@@ -286,7 +286,7 @@ function iniciarCarrosselDestaques() {
   function iniciar() {
     parar();
     if (movimentoReduzido || pausaManual || document.hidden) return;
-    temporizador = window.setInterval(() => mostrar(indice + 1), 5600);
+    temporizador = window.setInterval(() => mostrar(indice + 1), 4000);
   }
 
   document.querySelector('[data-carousel-prev]')?.addEventListener('click', () => {
