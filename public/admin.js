@@ -95,49 +95,37 @@ function editarProduto(produto) {
   });
   dialog.appendChild(form);document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 }
-const PROXIMO_ESTADO={pendente:{rotulo:'Confirmar pedido',destino:'confirmada'},confirmada:{rotulo:'Concluir pedido',destino:'concluida'},concluida:null,cancelada:null};
+const PROXIMO_ESTADO={pendente:{rotulo:'Confirmar pedido',destino:'confirmada'},confirmada:{rotulo:'Marcar em trânsito',destino:'em_transito'},em_transito:{rotulo:'Marcar a aguardar stock',destino:'aguarda_stock'},aguarda_stock:{rotulo:'Mercadoria recebida — verificar stock',destino:'disponivel_entrega'},disponivel_entrega:{rotulo:'Concluir venda',destino:'concluida'},concluida:null,cancelada:null};
+const ROTULO_ESTADO={pendente:'Pendente',confirmada:'Confirmada',em_transito:'Em trânsito',aguarda_stock:'A aguardar stock',disponivel_entrega:'Disponível para entrega',concluida:'Concluída',cancelada:'Cancelada'};
 async function carregarPedidosAdmin(){
-  const r=await pedidoAutenticado('/api/pedidos');if(!r.ok)throw new Error('Não foi possível carregar pedidos.');
-  const pedidos=await r.json(),corpo=porId('tabela-pedidos');corpo.replaceChildren();
-  if(!pedidos.length){const tr=document.createElement('tr'),td=texto('td','Ainda não existem pedidos.');td.colSpan=7;tr.appendChild(td);corpo.appendChild(tr);return;}
-  pedidos.forEach(p=>{
-    const tr=document.createElement('tr');
-    const numero=texto('td','#'+(p.numero||p.id));
-    const cliente=document.createElement('td');cliente.append(texto('div',p.cliente?.nome||'Cliente'),texto('small',p.cliente?.telefone||''));
-    const itens=texto('td',(p.itens||[]).map(i=>String(i.quantidade)+' × '+String(i.nome||'')).join(', '));
-    const total=texto('td',kz(p.total)),estado=texto('td',p.status||'—');
-    const acoes=document.createElement('td');
-    const telefone=String(p.cliente?.telefone||'').replace(/\D/g,'');
-    if(telefone){
-      const mensagem='Olá '+(p.cliente?.nome||'')+'. Sobre o pedido #'+(p.numero||p.id)+': '+(p.itens||[]).map(i=>i.quantidade+'× '+i.nome).join(', ')+'. Total: '+kz(p.total)+'. Estado: '+(p.status||'pendente')+'.';
-      const wa=texto('a','Abrir WhatsApp Business','acao-linha');wa.href='https://wa.me/'+telefone+'?text='+encodeURIComponent(mensagem);wa.target='_blank';wa.rel='noopener noreferrer';acoes.appendChild(wa);
-    }
-    const proximo=PROXIMO_ESTADO[p.status];
-    if(proximo){const b=texto('button',proximo.rotulo,'acao-linha');b.type='button';b.addEventListener('click',()=>atualizarEstadoPedido(p.id,proximo.destino));acoes.appendChild(b);}
-    if(!['cancelada','concluida'].includes(p.status)){const b=texto('button','Cancelar','acao-linha');b.type='button';b.addEventListener('click',()=>atualizarEstadoPedido(p.id,'cancelada'));acoes.appendChild(b);}
-    tr.append(numero,cliente,itens,total,estado,acoes);corpo.appendChild(tr);
-  });
+ const r=await pedidoAutenticado('/api/pedidos');if(!r.ok)throw new Error('Não foi possível carregar pedidos.');
+ const pedidos=await r.json(),corpo=porId('tabela-pedidos');corpo.replaceChildren();
+ if(!pedidos.length){const tr=document.createElement('tr'),td=texto('td','Ainda não existem pedidos.');td.colSpan=7;tr.appendChild(td);corpo.appendChild(tr);return;}
+ pedidos.forEach(p=>{
+  const tr=document.createElement('tr'),numero=texto('td','#'+(p.numero||p.id));
+  const cliente=document.createElement('td');cliente.append(texto('div',p.cliente?.nome||'Cliente'),texto('small',p.cliente?.telefone||''));
+  const itens=texto('td',(p.itens||[]).map(i=>String(i.quantidade)+' × '+String(i.nome||'')).join(', '));
+  const total=texto('td',kz(p.total)),estado=document.createElement('td');
+  estado.append(texto('div',ROTULO_ESTADO[p.status]||p.status||'—'));
+  if(Number(p.adiantado)>0)estado.appendChild(texto('small','Adiantado: '+kz(p.adiantado)));
+  const acoes=document.createElement('td'),telefone=String(p.cliente?.telefone||'').replace(/\\D/g,'');
+  if(telefone){const mensagem='Olá '+(p.cliente?.nome||'')+'. Sobre o pedido #'+(p.numero||p.id)+': '+(p.itens||[]).map(i=>i.quantidade+'× '+i.nome).join(', ')+'. Total: '+kz(p.total)+'. Estado: '+(ROTULO_ESTADO[p.status]||p.status||'pendente')+'.';const wa=texto('a','Abrir WhatsApp Business','acao-linha');wa.href='https://wa.me/'+telefone+'?text='+encodeURIComponent(mensagem);wa.target='_blank';wa.rel='noopener noreferrer';acoes.appendChild(wa);}
+  if(!['cancelada','concluida'].includes(p.status)){const ad=texto('button','Registar adiantamento','acao-linha');ad.type='button';ad.addEventListener('click',()=>registarAdiantamentoPedido(p));acoes.appendChild(ad);}
+  const proximo=PROXIMO_ESTADO[p.status];if(proximo){const b=texto('button',proximo.rotulo,'acao-linha');b.type='button';b.addEventListener('click',()=>atualizarEstadoPedido(p.id,proximo.destino));acoes.appendChild(b);}
+  if(!['cancelada','concluida'].includes(p.status)){const b=texto('button','Cancelar','acao-linha');b.type='button';b.addEventListener('click',()=>atualizarEstadoPedido(p.id,'cancelada'));acoes.appendChild(b);}
+  tr.append(numero,cliente,itens,total,estado,acoes);corpo.appendChild(tr);
+ });
+}
+async function registarAdiantamentoPedido(p){
+ const valor=prompt('Valor do adiantamento efectivamente recebido (Kz):');if(valor===null)return;
+ const quantia=Number(String(valor).replace(',','.'));if(!Number.isFinite(quantia)||quantia<=0){alert('Indique um valor superior a zero.');return;}
+ const meio=prompt('Meio de pagamento (Numerário, Transferência, KWiK, etc.):','')||'';
+ try{const r=await pedidoAutenticado('/api/pedidos/'+encodeURIComponent(p.id)+'/adiantamentos',{method:'POST',body:JSON.stringify({amount:quantia,payment_method:meio})});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.erro||'Não foi possível registar o adiantamento.');alert('Adiantamento registado no Caixa: '+kz(data.advance_total)+'. Saldo por receber: '+kz(data.remaining)+'.');await Promise.all([carregarPedidosAdmin(),carregarCaixaAdmin()]);}catch(err){alert(err.message||'Falha ao registar adiantamento.');}
 }
 async function atualizarEstadoPedido(id,status){
-  let recebido=0,meio='';
-  if(status==='concluida'){
-    const valor=prompt('Quanto foi efectivamente recebido (Kz)? Indique 0 se ainda não recebeu.');
-    if(valor===null)return;
-    recebido=Number(String(valor).replace(',','.'));
-    if(!Number.isFinite(recebido)||recebido<0){alert('Introduza um valor recebido válido.');return;}
-    meio=prompt('Meio de pagamento (Numerário, Transferência, KWiK, etc.). Deixe vazio se não se aplica.','')||'';
-  }
-  try{
-    const r=await pedidoAutenticado('/api/pedidos/'+encodeURIComponent(id),{
-      method:'PUT',body:JSON.stringify({status,received_amount:recebido,payment_method:meio})
-    });
-    const data=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(data.erro||data.message||data.details||('Não foi possível actualizar o pedido (HTTP '+r.status+').'));
-    await Promise.all([carregarPedidosAdmin(),carregarVendasAdmin(),carregarCaixaAdmin()]);
-    if(status==='concluida'){
-      alert('Encomenda concluída. Venda '+(data.sale_number||'')+' criada. Recebido: '+kz(data.amount_paid)+'; saldo: '+kz(data.balance_due)+'.');
-    }
-  }catch(err){alert(err.message||'Falha de comunicação ao actualizar o pedido. Verifique a ligação e tente novamente.');}
+ let recebido=0,meio='';
+ if(status==='concluida'){const valor=prompt('Quanto foi efectivamente recebido agora (Kz)? O adiantamento anterior já está registado.');if(valor===null)return;recebido=Number(String(valor).replace(',','.'));if(!Number.isFinite(recebido)||recebido<0){alert('Introduza um valor recebido válido.');return;}meio=prompt('Meio de pagamento (Numerário, Transferência, KWiK, etc.).','')||'';}
+ try{const r=await pedidoAutenticado('/api/pedidos/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({status,received_amount:recebido,payment_method:meio})});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.erro||data.message||data.details||('Não foi possível actualizar o pedido (HTTP '+r.status+').'));await Promise.all([carregarPedidosAdmin(),carregarVendasAdmin(),carregarCaixaAdmin()]);if(status==='concluida')alert('Encomenda concluída. Venda '+(data.sale_number||'')+' criada. Recebido agora: '+kz(data.amount_paid)+'; saldo: '+kz(data.balance_due)+'.');}catch(err){alert(err.message||'Falha ao actualizar o pedido.');}
 }
 async function carregarLojaAdmin(){
   const r=await fetch('/api/loja',{cache:'no-store'});if(!r.ok)throw new Error('Não foi possível carregar dados da loja.');
