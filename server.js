@@ -490,6 +490,21 @@ async function tratarAPI(req, res, pathname) {
   if (matchPedido && req.method === 'PUT') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const body = await lerCorpo(req);
+    if (body.status === 'concluida') {
+      const recebido = body.received_amount === undefined ? 0 : Number(body.received_amount);
+      if (!Number.isFinite(recebido) || recebido < 0) {
+        return enviarJSON(res, 400, {erro:'Valor recebido inválido.'});
+      }
+      const result = await supabase('rpc/complete_store_order', {
+        method:'POST',
+        body:JSON.stringify({
+          p_order_id:matchPedido[1],
+          p_received_amount:recebido,
+          p_payment_method:body.payment_method || null
+        })
+      });
+      return enviarJSON(res, 200, result);
+    }
     const result = await supabase('rpc/set_store_order_status', {
       method:'POST', body:JSON.stringify({p_order_id:matchPedido[1], p_status:body.status})
     });
