@@ -69,19 +69,32 @@ async function carregarProdutosAdmin() {
   if (!produtos.length) { const tr=document.createElement('tr'),td=texto('td','Não existem produtos.');td.colSpan=5;tr.appendChild(td);corpo.appendChild(tr); }
 }
 async function registarEntradaStock(produto){
- const quantidade=prompt('Quantidade física recebida de '+produto.nome+':');
- if(quantidade===null)return;
- const q=Number(String(quantidade).replace(',','.'));
- if(!Number.isFinite(q)||q<=0){alert('Introduza uma quantidade superior a zero.');return;}
- const referencia=prompt('Referência da entrada (opcional):','ENTRADA-MANUAL')||'ENTRADA-MANUAL';
- const notas=prompt('Observação (opcional):','Entrada de stock confirmada pelo responsável.')||'';
- try{
-  const r=await pedidoAutenticado('/api/produtos/'+encodeURIComponent(produto.id)+'/stock-entries',{method:'POST',body:JSON.stringify({quantity:q,reference:referencia,notes:notas})});
-  const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.erro||'Não foi possível registar a entrada.');
-  alert('Entrada de stock registada. Novo stock: '+data.stock+'.');
-  await carregarProdutosAdmin();
- }catch(err){alert(err.message||'Falha ao registar entrada de stock.');}
+ const dialog=document.createElement('dialog');dialog.className='admin-dialogo';
+ const form=document.createElement('form');form.method='dialog';form.className='formulario';
+ form.appendChild(texto('h2','Adicionar stock'));
+ const nome=texto('p',produto.nome||'Produto');form.appendChild(nome);
+ const quantidade=document.createElement('input');quantidade.type='number';quantidade.min='1';quantidade.step='1';quantidade.required=true;quantidade.inputMode='numeric';quantidade.placeholder='Ex.: 3';quantidade.setAttribute('aria-label','Quantidade recebida');
+ const referencia=document.createElement('input');referencia.type='text';referencia.maxLength=120;referencia.value='ENTRADA-MANUAL';referencia.setAttribute('aria-label','Referência');
+ const notas=document.createElement('textarea');notas.maxLength=1000;notas.placeholder='Observação opcional';notas.setAttribute('aria-label','Observação');
+ const label=(t,el)=>{const l=texto('label',t);l.appendChild(el);return l;};
+ form.append(label('Quantidade recebida',quantidade),label('Referência',referencia),label('Observação (opcional)',notas));
+ const erro=texto('p','');erro.setAttribute('role','alert');form.appendChild(erro);
+ const guardar=texto('button','Registar entrada','botao botao-principal');guardar.type='submit';
+ const cancelar=texto('button','Cancelar','botao botao-secundario');cancelar.type='button';cancelar.addEventListener('click',()=>dialog.close());
+ form.append(guardar,cancelar);
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();const q=Number(quantidade.value);
+  if(!Number.isInteger(q)||q<=0){erro.textContent='Introduza uma quantidade inteira superior a zero.';return;}
+  guardar.disabled=true;
+  try{
+   const r=await pedidoAutenticado('/api/produtos/'+encodeURIComponent(produto.id)+'/stock-entries',{method:'POST',body:JSON.stringify({quantity:q,reference:referencia.value.trim()||'ENTRADA-MANUAL',notes:notas.value.trim()})});
+   const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.erro||'Não foi possível registar a entrada.');
+   dialog.close();alert('Entrada de stock registada. Novo stock: '+data.stock+'.');await carregarProdutosAdmin();
+  }catch(err){erro.textContent=err.message||'Falha ao registar entrada de stock.';guardar.disabled=false;}
+ });
+ dialog.appendChild(form);document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 }
+
 function editarProduto(produto) {
   const dialog = document.createElement('dialog'); dialog.className='admin-dialogo';
   const form=document.createElement('form');form.method='dialog';form.className='formulario';
