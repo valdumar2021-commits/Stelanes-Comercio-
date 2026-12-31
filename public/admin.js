@@ -119,8 +119,25 @@ async function carregarPedidosAdmin(){
   });
 }
 async function atualizarEstadoPedido(id,status){
-  try{const r=await pedidoAutenticado('/api/pedidos/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({status})});if(!r.ok)throw new Error();await carregarPedidosAdmin();}
-  catch{alert('Não foi possível actualizar o estado do pedido.');}
+  let recebido=0,meio='';
+  if(status==='concluida'){
+    const valor=prompt('Quanto foi efectivamente recebido (Kz)? Indique 0 se ainda não recebeu.');
+    if(valor===null)return;
+    recebido=Number(String(valor).replace(',','.'));
+    if(!Number.isFinite(recebido)||recebido<0){alert('Introduza um valor recebido válido.');return;}
+    meio=prompt('Meio de pagamento (Numerário, Transferência, KWiK, etc.). Deixe vazio se não se aplica.','')||'';
+  }
+  try{
+    const r=await pedidoAutenticado('/api/pedidos/'+encodeURIComponent(id),{
+      method:'PUT',body:JSON.stringify({status,received_amount:recebido,payment_method:meio})
+    });
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.erro||'Não foi possível actualizar o estado do pedido.');
+    await Promise.all([carregarPedidosAdmin(),carregarVendasAdmin(),carregarCaixaAdmin()]);
+    if(status==='concluida'){
+      alert('Encomenda concluída. Venda '+(data.sale_number||'')+' criada. Recebido: '+kz(data.amount_paid)+'; saldo: '+kz(data.balance_due)+'.');
+    }
+  }catch(err){alert(err.message||'Não foi possível actualizar o estado do pedido.');}
 }
 async function carregarLojaAdmin(){
   const r=await fetch('/api/loja',{cache:'no-store'});if(!r.ok)throw new Error('Não foi possível carregar dados da loja.');
