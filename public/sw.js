@@ -1,4 +1,4 @@
-const CACHE = 'stelanes-brand-v42';
+const CACHE = 'stelanes-brand-v43';
 const FICHEIROS_BASE = [
   '/',
   '/style.css?v=ifory-sku-20261227',
