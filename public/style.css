@@ -2501,3 +2501,29 @@ input::placeholder, textarea::placeholder { color: #899184; }
     object-position: center !important;
   }
 }
+
+
+/* STELANES — correcção definitiva: moldura com altura real e imagem em cobertura */
+#catalogo #grelha-produtos .cartao-produto-imagem {
+  position: relative !important;
+  width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #F0F1E9;
+}
+#catalogo #grelha-produtos .cartao-produto-imagem img {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
