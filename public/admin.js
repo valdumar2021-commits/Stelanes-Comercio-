@@ -132,12 +132,12 @@ async function atualizarEstadoPedido(id,status){
       method:'PUT',body:JSON.stringify({status,received_amount:recebido,payment_method:meio})
     });
     const data=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(data.erro||'Não foi possível actualizar o estado do pedido.');
+    if(!r.ok)throw new Error(data.erro||data.message||data.details||('Não foi possível actualizar o pedido (HTTP '+r.status+').'));
     await Promise.all([carregarPedidosAdmin(),carregarVendasAdmin(),carregarCaixaAdmin()]);
     if(status==='concluida'){
       alert('Encomenda concluída. Venda '+(data.sale_number||'')+' criada. Recebido: '+kz(data.amount_paid)+'; saldo: '+kz(data.balance_due)+'.');
     }
-  }catch(err){alert(err.message||'Não foi possível actualizar o estado do pedido.');}
+  }catch(err){alert(err.message||'Falha de comunicação ao actualizar o pedido. Verifique a ligação e tente novamente.');}
 }
 async function carregarLojaAdmin(){
   const r=await fetch('/api/loja',{cache:'no-store'});if(!r.ok)throw new Error('Não foi possível carregar dados da loja.');
