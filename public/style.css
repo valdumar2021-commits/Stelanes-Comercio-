@@ -2480,3 +2480,24 @@ input::placeholder, textarea::placeholder { color: #899184; }
     padding: 0 !important;
   }
 }
+
+
+/* STELANES — prioridade final: fotografia cobre toda a moldura no catálogo mobile */
+@media (max-width: 700px) {
+  #catalogo #grelha-produtos .cartao-produto-imagem {
+    aspect-ratio: 4 / 5 !important;
+    height: auto !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  #catalogo #grelha-produtos .cartao-produto-imagem img {
+    display: block;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    padding: 0 !important;
+    object-fit: cover !important;
+    object-position: center !important;
+  }
+}
