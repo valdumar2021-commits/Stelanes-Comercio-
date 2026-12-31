@@ -490,7 +490,7 @@ async function tratarAPI(req, res, pathname) {
     })));
   }
 
-  const matchAdiantamento = pathname.match(/^\\/api\\/pedidos\\/([0-9a-f-]{36})\\/adiantamentos$/i);
+  const matchAdiantamento = pathname.match(/^\/api\/pedidos\/([0-9a-f-]{36})\/adiantamentos$/i);
   if (matchAdiantamento && req.method === 'POST') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const body = await lerCorpo(req), amount = Number(body.amount);
@@ -499,7 +499,7 @@ async function tratarAPI(req, res, pathname) {
     return enviarJSON(res, 200, result);
   }
 
-  const matchPedido = pathname.match(/^\\/api\\/pedidos\\/([0-9a-f-]{36})$/i);
+  const matchPedido = pathname.match(/^\/api\/pedidos\/([0-9a-f-]{36})$/i);
   if (matchPedido && req.method === 'PUT') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const body = await lerCorpo(req);
