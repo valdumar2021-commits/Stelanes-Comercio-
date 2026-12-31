@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#F5F3EA"/>
+  <circle cx="256" cy="225" r="151" fill="none" stroke="#D9DDCF" stroke-width="2"/>
+  <path d="M151 278 256 143 361 278 337 294 256 192 175 294Z" fill="#66745E"/>
+  <path d="M215 279h82v13h-82z" fill="#66745E"/>
+  <text x="256" y="365" text-anchor="middle" fill="#30382F" font-family="Arial,Helvetica,sans-serif" font-size="48" font-weight="500" letter-spacing="5">STELANES</text>
+  <path d="M158 392h196" stroke="#B56E52" stroke-width="3" stroke-linecap="round"/>
+  <text x="256" y="425" text-anchor="middle" fill="#66745E" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" letter-spacing="3">QUALIDADE QUE CHEGA ATÉ SI</text>
+</svg>
