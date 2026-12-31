@@ -24,3 +24,5 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+
+// Trigger isolated Cloudflare preview build.
