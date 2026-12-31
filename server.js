@@ -237,6 +237,33 @@ async function tratarAPI(req, res, pathname) {
     return enviarJSON(res, 200, actualizado);
   }
 
+  const matchEntradaStock = pathname.match(/^\\/api\\/produtos\\/([0-9a-f-]{36})\\/stock-entries$/i);
+  if (matchEntradaStock && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req);
+    const quantity = Number(body.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1000000) {
+      return enviarJSON(res, 400, {erro:'Quantidade inválida.'});
+    }
+    const produtos = await supabase(`products?id=eq.${matchEntradaStock[1]}&select=id,name&is_active=eq.true`);
+    if (!produtos.length) return enviarJSON(res, 404, {erro:'Produto não encontrado ou inactivo.'});
+    const armazens = await supabase('warehouses?select=id&is_active=eq.true&limit=1');
+    if (!armazens.length) return enviarJSON(res, 409, {erro:'Não existe armazém activo configurado.'});
+    await supabase('stock_movements', {
+      method:'POST',
+      headers:{'Prefer':'return=minimal'},
+      body:JSON.stringify({
+        product_id:matchEntradaStock[1],warehouse_id:armazens[0].id,
+        movement_type:'purchase_in',quantity,
+        reference:String(body.reference||'ENTRADA-MANUAL').trim().slice(0,120),
+        notes:String(body.notes||'Entrada de stock registada manualmente no painel administrativo.').trim().slice(0,1000)
+      })
+    });
+    const movimentos = await supabase(`stock_movements?select=movement_type,quantity&product_id=eq.${matchEntradaStock[1]}`);
+    const stock = movimentos.reduce((total,m)=>total + (['purchase_in','return_in','adjustment_in'].includes(m.movement_type)?Number(m.quantity):(['sale_out','adjustment_out'].includes(m.movement_type)?-Number(m.quantity):0)),0);
+    return enviarJSON(res, 201, {product_id:matchEntradaStock[1],stock});
+  }
+
   const matchProduto = pathname.match(/^\/api\/produtos\/([0-9a-f-]{36})$/i);
   if (matchProduto && req.method === 'PUT') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
