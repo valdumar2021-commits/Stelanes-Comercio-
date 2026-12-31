@@ -474,6 +474,8 @@ async function tratarAPI(req, res, pathname) {
   if (pathname === '/api/pedidos' && req.method === 'GET') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const orders = await supabase('orders?select=id,order_number,customer_name,customer_phone,delivery_address,status,total_amount,created_at,order_items(product_name_snapshot,quantity,unit_price)&order=created_at.desc');
+    const ids = orders.map(o => o.id), advances = Object.create(null);
+    if (ids.length) { const movements = await supabase('cash_movements?select=order_id,amount&order_id=in.('+ids.join(',')+')&category=eq.Adiantamento%20de%20cliente&movement_type=eq.entrada'); for (const m of movements) advances[m.order_id]=(advances[m.order_id]||0)+Number(m.amount||0); }
     return enviarJSON(res, 200, orders.map(order => ({
       id:order.id,
       numero:order.order_number,
@@ -482,12 +484,22 @@ async function tratarAPI(req, res, pathname) {
         nome:item.product_name_snapshot, quantidade:Number(item.quantity), preco:Number(item.unit_price)
       })),
       total:Number(order.total_amount),
+      adiantado:Number(advances[order.id]||0),
       status:order.status,
       criadoEm:order.created_at
     })));
   }
 
-  const matchPedido = pathname.match(/^\/api\/pedidos\/([0-9a-f-]{36})$/i);
+  const matchAdiantamento = pathname.match(/^\\/api\\/pedidos\\/([0-9a-f-]{36})\\/adiantamentos$/i);
+  if (matchAdiantamento && req.method === 'POST') {
+    if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
+    const body = await lerCorpo(req), amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) return enviarJSON(res, 400, {erro:'Valor de adiantamento inválido'});
+    const result = await supabase('rpc/register_store_order_advance', {method:'POST',body:JSON.stringify({p_order_id:matchAdiantamento[1],p_amount:amount,p_payment_method:String(body.payment_method||'').trim()||null})});
+    return enviarJSON(res, 200, result);
+  }
+
+  const matchPedido = pathname.match(/^\\/api\\/pedidos\\/([0-9a-f-]{36})$/i);
   if (matchPedido && req.method === 'PUT') {
     if (!autenticado(req)) return enviarJSON(res, 401, {erro:'Não autorizado'});
     const body = await lerCorpo(req);
