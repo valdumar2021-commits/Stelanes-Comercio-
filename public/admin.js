@@ -184,7 +184,7 @@ async function carregarVendasAdmin(){
  vendas.forEach(v=>{
   total+=Number(v.total)||0;if(v.estado==='concluida')concluidas++;
   const tr=document.createElement('tr');
-  const cells=[(v.numero||v.id)+' / '+String(v.data||'').slice(0,10),(v.itens||[]).map(i=>i.quantidade+' × '+i.nome).join(', '),kz(v.total),kz(v.recebido)+' / '+kz(v.saldo),v.origem==='historica'?'Histórica':'Normal',(v.origem==='normal'||v.stockContabilizado)?'Movimentado':'Não movimentado'];
+  const cells=[(v.numero||v.id)+' / '+String(v.data||'').slice(0,10),(v.itens||[]).map(i=>i.quantidade+' × '+i.nome).join(', '),kz(v.total),kz(v.recebido)+' / '+kz(v.saldo),v.origem==='historica'?'Histórica':'Normal',(v.origem!=='historica'||v.stockContabilizado)?'Movimentado':'Não movimentado'];
   cells.forEach(x=>tr.appendChild(texto('td',x)));
   const acao=texto('td',v.estado||'Registada');tr.appendChild(acao);tbody.appendChild(tr);
  });
