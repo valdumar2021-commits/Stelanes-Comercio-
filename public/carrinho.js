@@ -47,4 +47,15 @@ function mostrarConfirmacao(pedido){
  const tel=String(lojaCache?.whatsapp||'').replace(/\D/g,'');
  if(tel){const msg='Olá! Acabei de fazer o pedido #'+(pedido.numero||pedido.id)+' na '+(lojaCache.nome||'STELANES')+':\n'+(pedido.itens||[]).map(i=>i.quantidade+'× '+i.nome).join('\n')+'\nTotal: '+formatarKz(pedido.total)+'. Por favor, confirmem o meu pedido.';const a=node('a','Enviar pedido pelo WhatsApp','botao botao-principal botao-bloco');a.href='https://wa.me/'+tel+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener noreferrer';bloco.appendChild(a);}
 }
-document.addEventListener('DOMContentLoaded',async()=>{try{lojaCache=await carregarDadosLoja();await carregarProdutos();renderizarCarrinho();el('form-checkout').addEventListener('submit',finalizarPedido);}catch(e){el('lista-carrinho').textContent=e.message||'Não foi possível carregar o carrinho.';}});
+document.addEventListener('DOMContentLoaded',async()=>{
+ const carrinho=obterCarrinho();
+ el('form-checkout').addEventListener('submit',finalizarPedido);
+ if(!carrinho.length){renderizarCarrinho();return;}
+ el('lista-carrinho').textContent='A carregar os seus produtos…';
+ try{
+  await Promise.all([carregarProdutos(),carregarDadosLoja().then(loja=>{lojaCache=loja;})]);
+  renderizarCarrinho();
+ }catch(e){
+  el('lista-carrinho').textContent=e.message||'Não foi possível carregar o carrinho.';
+ }
+});
