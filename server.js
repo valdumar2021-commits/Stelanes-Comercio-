@@ -121,7 +121,8 @@ async function supabase(pathname, options = {}) {
   let data = null;
   try { data = body ? JSON.parse(body) : null; } catch { data = body; }
   if (!response.ok) {
-    const err = new Error(data?.message || data?.hint || 'Erro na base de dados');
+    const detalhe = Array.isArray(data) ? data[0] : data;
+    const err = new Error(detalhe?.message || detalhe?.details || detalhe?.hint || (typeof detalhe === 'string' ? detalhe : '') || 'Erro na base de dados');
     err.status = response.status;
     throw err;
   }
