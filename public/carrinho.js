@@ -1,4 +1,5 @@
 let produtosCache = [];
+let pedidoEmEnvio = false;
 let lojaCache = null;
 const el = id => document.getElementById(id);
 const node = (tag, value, cls) => { const n=document.createElement(tag); if(cls)n.className=cls; if(value!==undefined)n.textContent=String(value); return n; };
@@ -24,13 +25,13 @@ function renderizarCarrinho(){
 function ajustarQuantidade(id,delta){const c=obterCarrinho(),i=c.find(x=>x.produtoId===id);if(!i)return;i.quantidade+=delta;guardarCarrinho(i.quantidade<=0?c.filter(x=>x.produtoId!==id):c);renderizarCarrinho();}
 function removerItem(id){guardarCarrinho(obterCarrinho().filter(x=>x.produtoId!==id));renderizarCarrinho();}
 async function finalizarPedido(evento){
- evento.preventDefault();const botao=el('botao-finalizar');botao.disabled=true;botao.textContent='A enviar…';
+ evento.preventDefault();if(pedidoEmEnvio)return;pedidoEmEnvio=true;const botao=el('botao-finalizar');botao.disabled=true;botao.textContent='A enviar…';
  const dados=new FormData(evento.target),itens=obterCarrinho().map(i=>({produtoId:i.produtoId,quantidade:i.quantidade}));
  try{
   const r=await fetch('/api/pedidos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({itens,cliente:{nome:dados.get('nome'),telefone:dados.get('telefone'),endereco:dados.get('endereco'),notas:dados.get('notas')}})});
   const pedido=await r.json();if(!r.ok)throw new Error(pedido.erro||'Falha ao criar pedido');
   mostrarConfirmacao(pedido);guardarCarrinho([]);el('lista-carrinho').hidden=true;el('resumo-total').hidden=true;el('form-checkout').hidden=true;
- }catch(erro){botao.disabled=false;botao.textContent='Finalizar pedido';alert(erro.message||'Não foi possível enviar o pedido.');}
+ }catch(erro){pedidoEmEnvio=false;botao.disabled=false;botao.textContent='Finalizar pedido';alert(erro.message||'Não foi possível enviar o pedido.');}
 }
 function mostrarConfirmacao(pedido){
  const bloco=el('confirmacao');bloco.hidden=false;bloco.replaceChildren();
