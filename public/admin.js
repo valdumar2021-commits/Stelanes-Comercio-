@@ -73,7 +73,7 @@ async function registarEntradaStock(produto){
  const form=document.createElement('form');form.method='dialog';form.className='formulario';
  form.appendChild(texto('h2','Definir stock físico'));
  const nome=texto('p',produto.nome||'Produto');form.appendChild(nome);
- const quantidade=document.createElement('input');quantidade.type='number';quantidade.min='1';quantidade.step='1';quantidade.required=true;quantidade.inputMode='numeric';quantidade.placeholder='Ex.: 3';quantidade.setAttribute('aria-label','Quantidade total existente');
+ const quantidade=document.createElement('input');quantidade.type='number';quantidade.min='0';quantidade.step='1';quantidade.required=true;quantidade.inputMode='numeric';quantidade.placeholder='Ex.: 3';quantidade.setAttribute('aria-label','Quantidade total existente');
  const referencia=document.createElement('input');referencia.type='text';referencia.maxLength=120;referencia.value='ENTRADA-MANUAL';referencia.setAttribute('aria-label','Referência');
  const notas=document.createElement('textarea');notas.maxLength=1000;notas.placeholder='Observação opcional';notas.setAttribute('aria-label','Observação');
  const label=(t,el)=>{const l=texto('label',t);l.appendChild(el);return l;};
@@ -84,7 +84,7 @@ async function registarEntradaStock(produto){
  form.append(guardar,cancelar);
  form.addEventListener('submit',async e=>{
   e.preventDefault();const q=Number(quantidade.value);
-  if(!Number.isInteger(q)||q<=0){erro.textContent='Introduza uma quantidade inteira superior a zero.';return;}
+  if(!Number.isInteger(q)||q<0){erro.textContent='Introduza uma quantidade inteira igual ou superior a zero.';return;}
   guardar.disabled=true;
   const idempotencyKey=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'stock-'+Date.now()+'-'+Math.random().toString(16).slice(2);
   try{
