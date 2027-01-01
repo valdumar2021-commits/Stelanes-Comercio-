@@ -249,16 +249,29 @@ async function tratarAPI(req, res, pathname) {
     if (!produtos.length) return enviarJSON(res, 404, {erro:'Produto não encontrado ou inactivo.'});
     const armazens = await supabase('warehouses?select=id&is_active=eq.true&limit=1');
     if (!armazens.length) return enviarJSON(res, 409, {erro:'Não existe armazém activo configurado.'});
-    await supabase('stock_movements', {
-      method:'POST',
-      headers:{'Prefer':'return=minimal'},
-      body:JSON.stringify({
-        product_id:matchEntradaStock[1],warehouse_id:armazens[0].id,
-        movement_type:'purchase_in',quantity,
-        reference:String(body.reference||'ENTRADA-MANUAL').trim().slice(0,120),
-        notes:String(body.notes||'Entrada de stock registada manualmente no painel administrativo.').trim().slice(0,1000)
-      })
-    });
+    const idempotencyKey = String(body.idempotency_key||'').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      return enviarJSON(res, 400, {erro:'Identificador da operação inválido. Actualize o painel e tente novamente.'});
+    }
+    let movimentosExistentes = await supabase(`stock_movements?select=id&idempotency_key=eq.${idempotencyKey}`);
+    if (!movimentosExistentes.length) {
+      try {
+        await supabase('stock_movements', {
+          method:'POST',
+          headers:{'Prefer':'return=minimal'},
+          body:JSON.stringify({
+            product_id:matchEntradaStock[1],warehouse_id:armazens[0].id,
+            movement_type:'purchase_in',quantity,
+            reference:String(body.reference||'ENTRADA-MANUAL').trim().slice(0,120),
+            notes:String(body.notes||'Entrada de stock registada manualmente no painel administrativo.').trim().slice(0,1000),
+            idempotency_key:idempotencyKey
+          })
+        });
+      } catch (erroInsert) {
+        movimentosExistentes = await supabase(`stock_movements?select=id&idempotency_key=eq.${idempotencyKey}`);
+        if (!movimentosExistentes.length) throw erroInsert;
+      }
+    }
     const movimentos = await supabase(`stock_movements?select=movement_type,quantity&product_id=eq.${matchEntradaStock[1]}`);
     const stock = movimentos.reduce((total,m)=>total + (['purchase_in','return_in','adjustment_in'].includes(m.movement_type)?Number(m.quantity):(['sale_out','adjustment_out'].includes(m.movement_type)?-Number(m.quantity):0)),0);
     return enviarJSON(res, 201, {product_id:matchEntradaStock[1],stock});
