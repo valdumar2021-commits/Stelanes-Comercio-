@@ -71,13 +71,13 @@ async function carregarProdutosAdmin() {
 async function registarEntradaStock(produto){
  const dialog=document.createElement('dialog');dialog.className='admin-dialogo';
  const form=document.createElement('form');form.method='dialog';form.className='formulario';
- form.appendChild(texto('h2','Adicionar stock'));
+ form.appendChild(texto('h2','Definir stock físico'));
  const nome=texto('p',produto.nome||'Produto');form.appendChild(nome);
- const quantidade=document.createElement('input');quantidade.type='number';quantidade.min='1';quantidade.step='1';quantidade.required=true;quantidade.inputMode='numeric';quantidade.placeholder='Ex.: 3';quantidade.setAttribute('aria-label','Quantidade recebida');
+ const quantidade=document.createElement('input');quantidade.type='number';quantidade.min='1';quantidade.step='1';quantidade.required=true;quantidade.inputMode='numeric';quantidade.placeholder='Ex.: 3';quantidade.setAttribute('aria-label','Quantidade total existente');
  const referencia=document.createElement('input');referencia.type='text';referencia.maxLength=120;referencia.value='ENTRADA-MANUAL';referencia.setAttribute('aria-label','Referência');
  const notas=document.createElement('textarea');notas.maxLength=1000;notas.placeholder='Observação opcional';notas.setAttribute('aria-label','Observação');
  const label=(t,el)=>{const l=texto('label',t);l.appendChild(el);return l;};
- form.append(label('Quantidade recebida',quantidade),label('Referência',referencia),label('Observação (opcional)',notas));
+ form.append(label('Quantidade total existente',quantidade),label('Referência',referencia),label('Observação (opcional)',notas));
  const erro=texto('p','');erro.setAttribute('role','alert');form.appendChild(erro);
  const guardar=texto('button','Registar entrada','botao botao-principal');guardar.type='submit';
  const cancelar=texto('button','Cancelar','botao botao-secundario');cancelar.type='button';cancelar.addEventListener('click',()=>dialog.close());
@@ -88,9 +88,9 @@ async function registarEntradaStock(produto){
   guardar.disabled=true;
   const idempotencyKey=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'stock-'+Date.now()+'-'+Math.random().toString(16).slice(2);
   try{
-   const r=await pedidoAutenticado('/api/produtos/'+encodeURIComponent(produto.id)+'/stock-entries',{method:'POST',body:JSON.stringify({quantity:q,reference:referencia.value.trim()||'ENTRADA-MANUAL',notes:notas.value.trim(),idempotency_key:idempotencyKey})});
+   const r=await pedidoAutenticado('/api/produtos/'+encodeURIComponent(produto.id)+'/stock-entries',{method:'POST',body:JSON.stringify({quantity:q,mode:'set',reference:referencia.value.trim()||'CONTAGEM-FISICA',notes:notas.value.trim(),idempotency_key:idempotencyKey})});
    const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.erro||'Não foi possível registar a entrada.');
-   dialog.close();alert('Entrada de stock registada. Novo stock: '+data.stock+'.');await carregarProdutosAdmin();
+   dialog.close();alert('Stock actualizado. Quantidade total: '+data.stock+'.');await carregarProdutosAdmin();
   }catch(err){erro.textContent=err.message||'Falha ao registar entrada de stock.';guardar.disabled=false;}
  });
  dialog.appendChild(form);document.body.appendChild(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
